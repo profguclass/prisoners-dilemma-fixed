@@ -125,8 +125,8 @@ header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono
 .freq-pct   { font-family: var(--font-mono); font-size: 10px; color: var(--muted); width: 34px; text-align: right; }
 
 /* mini chart */
-.sc-chart-wrap { flex: 1; min-height: 80px; }
-.sc-chart-wrap canvas { display: block; width: 100%; height: 100%; }
+.sc-chart-wrap { flex: 1; min-height: 160px; position: relative; }
+.sc-chart-wrap canvas { display: block; width: 100% !important; height: 160px !important; }
 </style>
 </head>
 <body>
@@ -283,6 +283,7 @@ function setupAll() {
     clearChart(s);
     renderSim(s);
     updateFreq(s);
+    drawChart(s);
   });
 }
 
@@ -344,7 +345,7 @@ function buildDOM() {
           </div>`).join('')}
         </div>
         <div class="sc-chart-wrap">
-          <canvas id="chart-${def.key}"></canvas>
+          <canvas id="chart-${def.key}" height="160"></canvas>
         </div>
       </div>`;
     container.appendChild(block);
@@ -457,41 +458,104 @@ function pushHistory(s) {
   }
 }
 
-// ── CHART ─────────────────────────────────────────────────────────────────────
+// ── CHART: NetLogo-style histogram ───────────────────────────────────────────
 function clearChart(s) {
-  const c=s.chartCanvas, W=c.offsetWidth||200, H=c.offsetHeight||90;
-  c.width=W*devicePixelRatio; c.height=H*devicePixelRatio;
-  const cx=c.getContext("2d"); cx.scale(devicePixelRatio,devicePixelRatio);
-  cx.clearRect(0,0,W,H);
+  const c = s.chartCanvas;
+  const W = c.parentElement.clientWidth || 200;
+  const H = 160;
+  c.width  = Math.round(W * devicePixelRatio);
+  c.height = Math.round(H * devicePixelRatio);
+  c.style.width  = W + 'px';
+  c.style.height = H + 'px';
+  const cx = c.getContext("2d");
+  cx.scale(devicePixelRatio, devicePixelRatio);
+  cx.clearRect(0, 0, W, H);
 }
 function drawChart(s) {
-  const c=s.chartCanvas;
-  const W=c.offsetWidth||200, H=c.offsetHeight||90;
-  c.width=W*devicePixelRatio; c.height=H*devicePixelRatio;
-  const cx=c.getContext("2d"); cx.scale(devicePixelRatio,devicePixelRatio);
-  cx.clearRect(0,0,W,H);
-  const PAD={top:5,right:6,bottom:18,left:26};
-  const pw=W-PAD.left-PAD.right, ph=H-PAD.top-PAD.bottom;
-  const len=s.history.cc.length; if(len<2)return;
-  cx.strokeStyle="#1e1e2e"; cx.lineWidth=1;
-  cx.fillStyle="#5a5f7a"; cx.font="8px JetBrains Mono,monospace"; cx.textAlign="right";
-  for(let i=0;i<=4;i++){
-    const y=PAD.top+ph-(i/4)*ph;
-    cx.beginPath();cx.moveTo(PAD.left,y);cx.lineTo(PAD.left+pw,y);cx.stroke();
-    cx.fillText((i*25)+"%",PAD.left-3,y+3);
+  const c = s.chartCanvas;
+  const W = c.parentElement.clientWidth || 200;
+  const H = 160;
+  c.width  = Math.round(W * devicePixelRatio);
+  c.height = Math.round(H * devicePixelRatio);
+  c.style.width  = W + 'px';
+  c.style.height = H + 'px';
+  const cx = c.getContext("2d");
+  cx.scale(devicePixelRatio, devicePixelRatio);
+
+  // background
+  cx.fillStyle = "#0f0f18";
+  cx.fillRect(0, 0, W, H);
+
+  const PAD = { top:28, right:16, bottom:36, left:46 };
+  const pw = W - PAD.left - PAD.right;
+  const ph = H - PAD.top  - PAD.bottom;
+
+  const { cc, dd, cd, dc } = countStates(s);
+  const bars = [
+    { label:'CC', count:cc, color:'#3d7eff' },
+    { label:'DD', count:dd, color:'#e03c3c' },
+    { label:'CD', count:cd, color:'#40c264' },
+    { label:'DC', count:dc, color:'#f0b929' },
+  ];
+  const maxCount = Math.max(...bars.map(b => b.count), 1);
+
+  // title
+  cx.fillStyle = "#8890aa";
+  cx.font = "10px JetBrains Mono,monospace";
+  cx.textAlign = "center";
+  cx.fillText("Cooperation/Defection Frequency", W / 2, 16);
+
+  // y gridlines + labels
+  cx.font = "9px JetBrains Mono,monospace";
+  cx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round((i / 4) * maxCount);
+    const y = PAD.top + ph - (i / 4) * ph;
+    cx.strokeStyle = i === 0 ? "#3a3a52" : "#22223a";
+    cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(PAD.left, y); cx.lineTo(PAD.left + pw, y); cx.stroke();
+    const lbl = v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v);
+    cx.fillStyle = "#5a5f7a";
+    cx.fillText(lbl, PAD.left - 5, y + 3);
   }
-  [['cc','#3d7eff'],['dd','#e03c3c'],['cd','#40c264'],['dc','#f0b929']].forEach(([k,col])=>{
-    const data=s.history[k];
-    cx.strokeStyle=col; cx.lineWidth=1.5; cx.lineJoin="round";
-    cx.beginPath();
-    data.forEach((v,i)=>{
-      const x=PAD.left+(i/(len-1))*pw, y=PAD.top+ph-v*ph;
-      i===0?cx.moveTo(x,y):cx.lineTo(x,y);
-    });
-    cx.stroke();
+
+  // y-axis title
+  cx.save();
+  cx.translate(11, PAD.top + ph / 2);
+  cx.rotate(-Math.PI / 2);
+  cx.textAlign = "center"; cx.fillStyle = "#5a5f7a";
+  cx.font = "9px JetBrains Mono,monospace";
+  cx.fillText("Frequency (#)", 0, 0);
+  cx.restore();
+
+  // bars
+  const groupW = pw / 4;
+  const barW   = groupW * 0.62;
+  bars.forEach((b, i) => {
+    const barH = b.count > 0 ? Math.max((b.count / maxCount) * ph, 1) : 0;
+    const x = PAD.left + groupW * i + (groupW - barW) / 2;
+    const y = PAD.top + ph - barH;
+    // main fill
+    cx.fillStyle = b.color;
+    cx.fillRect(x, y, barW, barH);
+    // highlight on top
+    if (barH > 3) {
+      cx.fillStyle = "rgba(255,255,255,0.15)";
+      cx.fillRect(x, y, barW, 2);
+    }
+    // x-axis label in bar's color
+    cx.fillStyle = b.color;
+    cx.font = "bold 10px JetBrains Mono,monospace";
+    cx.textAlign = "center";
+    cx.fillText(b.label, x + barW / 2, PAD.top + ph + 16);
   });
-  cx.fillStyle="#5a5f7a";cx.textAlign="center";cx.font="8px JetBrains Mono,monospace";
-  cx.fillText("tick "+s.tick, PAD.left+pw/2, H-PAD.bottom+12);
+
+  // x-axis baseline
+  cx.strokeStyle = "#3a3a52"; cx.lineWidth = 1;
+  cx.beginPath();
+  cx.moveTo(PAD.left, PAD.top + ph);
+  cx.lineTo(PAD.left + pw, PAD.top + ph);
+  cx.stroke();
 }
 
 // ── RUN LOOP ─────────────────────────────────────────────────────────────────
@@ -548,7 +612,8 @@ window.addEventListener("resize",()=>{ resizeAllCanvases(); });
 // ── INIT ──────────────────────────────────────────────────────────────────────
 buildDOM();
 resizeAllCanvases();
-setupAll();
+// defer setup until after first paint so clientWidth is resolved
+requestAnimationFrame(() => { setupAll(); });
 </script>
 </body>
 </html>
