@@ -103,8 +103,9 @@ header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono
   font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text);
 }
 .sc-desc {
-  font-size: 12px; color: var(--muted); line-height: 1.75;
+  font-size: 12px; color: var(--muted); line-height: 1.85;
   border-left: 2px solid var(--border); padding-left: 10px;
+  max-width: 680px;
 }
 .sc-desc strong { color: var(--text); font-weight: 500; }
 
@@ -125,8 +126,8 @@ header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono
 .freq-pct   { font-family: var(--font-mono); font-size: 10px; color: var(--muted); width: 34px; text-align: right; }
 
 /* mini chart */
-.sc-chart-wrap { flex: 1; min-height: 160px; position: relative; }
-.sc-chart-wrap canvas { display: block; width: 100% !important; height: 160px !important; }
+.sc-chart-wrap { flex: 1; min-height: 380px; position: relative; }
+.sc-chart-wrap canvas { display: block; width: 100% !important; height: 380px !important; }
 </style>
 </head>
 <body>
@@ -180,31 +181,31 @@ const SCENARIO_DEFS = [
     key: 'base',
     num: 'Base',
     title: 'Imitate the Best',
-    desc: 'Each patch plays its current strategy, scores against all 8 neighbors, then <strong>adopts the strategy of whichever neighbor scored highest</strong>. Defection award scales the payoff of defectors.',
+    desc: 'Each patch plays its current strategy (cooperate or defect) against all 8 Moore neighbors simultaneously. A cooperator earns +1 for each neighbor who also cooperates. A defector earns <em>defection award × (number of cooperating neighbors)</em> — so defection only pays when there are cooperators nearby to exploit. After scoring, every patch looks at its 8 neighbors and <strong>copies the strategy of whichever neighbor (or itself) scored highest that round</strong>. Over time this creates spatial clusters: cooperators survive by forming tight groups where mutual cooperation outscores isolated defectors, but a high defection award can tip the balance and let defectors invade.',
   },
   {
     key: 'cooperate-all',
     num: 'Scenario 1',
     title: 'Always Cooperate',
-    desc: '<strong>Unconditional cooperation.</strong> Every patch cooperates every round regardless of what neighbors do. No history, no adaptation.',
+    desc: '<strong>Every patch cooperates unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch cooperates, every cooperator scores 8 (all 8 neighbors cooperate) and the grid immediately turns uniformly <span style="color:#3d7eff">blue (C→C)</span>. This is the theoretical best collective outcome but it is also maximally exploitable: a single defector introduced into this population would score <em>defection award × 8</em> and immediately outcompete everyone around it.',
   },
   {
     key: 'tft',
     num: 'Scenario 2',
     title: 'Tit-for-Tat',
-    desc: '<strong>Cooperate only with neighbors who have never defected.</strong> One defection permanently blacklists a neighbor. The patch defects if any neighbor has ever betrayed it.',
+    desc: '<strong>Cooperate with a neighbor unless that neighbor has ever defected — even once.</strong> Each patch maintains a permanent blacklist: the first time neighbor <em>j</em> defects, it is added to the blacklist and the patch defects against <em>j</em> for all future rounds. There is no forgiveness. Because the rule checks <em>all 8</em> neighbors simultaneously, a patch surrounded by even one prior defector will itself defect, potentially cascading through the grid. In practice the population quickly partitions into permanent cooperator islands (where no neighbor has ever defected) surrounded by permanent defection zones.',
   },
   {
     key: 'tft-forgive',
     num: 'Scenario 3',
     title: 'Tit-for-Tat with Forgiveness',
-    desc: '<strong>Mirror what neighbors did last round.</strong> Only the previous tick matters — past betrayals are forgiven. Cooperates if a majority of neighbors cooperated last tick.',
+    desc: '<strong>Mirror what the majority of neighbors did last round — and nothing further back.</strong> Each patch counts how many of its 8 neighbors cooperated in the <em>previous</em> tick. If more than 4 cooperated, the patch cooperates this tick; otherwise it defects. Critically, <strong>history beyond one tick is completely forgotten</strong>: a neighbor who defected last round but cooperates this round is treated as a cooperator. This forgiveness allows cooperation to re-emerge after local defection events, producing oscillating or wave-like spatial dynamics rather than the frozen clusters seen in strict Tit-for-Tat.',
   },
   {
     key: 'defect-all',
     num: 'Scenario 4',
     title: 'Always Defect',
-    desc: '<strong>Unconditional defection.</strong> Every patch defects every round regardless of what neighbors do. No history, no adaptation.',
+    desc: '<strong>Every patch defects unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch defects and defectors only score points by exploiting cooperators, and there are no cooperators, every patch scores 0. The grid turns uniformly <span style="color:#e03c3c">red (D→D)</span> immediately. This is the Nash equilibrium of the one-shot Prisoner\'s Dilemma — individually rational but collectively disastrous, yielding the worst possible total payoff for the population.',
   },
 ];
 
@@ -462,7 +463,7 @@ function pushHistory(s) {
 function clearChart(s) {
   const c = s.chartCanvas;
   const W = c.parentElement.clientWidth || 200;
-  const H = 160;
+  const H = 380;
   c.width  = Math.round(W * devicePixelRatio);
   c.height = Math.round(H * devicePixelRatio);
   c.style.width  = W + 'px';
@@ -474,7 +475,7 @@ function clearChart(s) {
 function drawChart(s) {
   const c = s.chartCanvas;
   const W = c.parentElement.clientWidth || 200;
-  const H = 160;
+  const H = 380;
   c.width  = Math.round(W * devicePixelRatio);
   c.height = Math.round(H * devicePixelRatio);
   c.style.width  = W + 'px';
