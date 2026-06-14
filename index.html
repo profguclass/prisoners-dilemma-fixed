@@ -24,121 +24,109 @@
 body {
   background: var(--bg); color: var(--text);
   font-family: var(--font-body); font-size: 13px;
-  min-height: 100vh; display: flex; flex-direction: column;
 }
 
 /* ── HEADER ── */
 header {
   display: flex; align-items: baseline; gap: 14px;
-  padding: 13px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  padding: 14px 28px; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,10,15,0.92); backdrop-filter: blur(8px);
 }
 header h1 { font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0.03em; }
 header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
 
-/* ── SCENARIO TABS ── */
-.tab-bar {
-  display: flex; gap: 0; border-bottom: 1px solid var(--border);
-  flex-shrink: 0; overflow-x: auto; background: var(--surface);
+/* ── GLOBAL CONTROLS BAR ── */
+.global-bar {
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  padding: 12px 28px; border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
-.tab-bar::-webkit-scrollbar { height: 3px; }
-.tab-bar::-webkit-scrollbar-thumb { background: var(--border); }
-.tab-btn {
-  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
-  color: var(--muted); background: none; border: none;
-  border-bottom: 2px solid transparent;
-  padding: 10px 14px; cursor: pointer; white-space: nowrap;
-  transition: color .15s, border-color .15s;
-  flex-shrink: 0;
-}
-.tab-btn:hover { color: var(--text); }
-.tab-btn.active { color: var(--cc); border-bottom-color: var(--cc); }
-
-/* ── LAYOUT ── */
-.layout { flex: 1; display: flex; overflow: hidden; }
-
-/* ── CANVAS COLUMN ── */
-.canvas-col {
-  display: flex; align-items: center; justify-content: center;
-  padding: 20px; flex-shrink: 0; background: var(--bg);
-}
-canvas#grid {
-  display: block; image-rendering: pixelated;
-  border: 1px solid var(--border); border-radius: 4px;
-}
-
-/* ── RIGHT PANEL ── */
-.panel {
-  flex: 1; min-width: 260px; max-width: 320px;
-  border-left: 1px solid var(--border);
-  display: flex; flex-direction: column; overflow-y: auto;
-}
-.p-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
-.p-section:last-child { border-bottom: none; flex: 1; }
-
-.sec-label {
-  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
-}
-
-/* ── SCENARIO DESCRIPTION ── */
-.scenario-desc {
-  font-size: 11px; color: var(--muted); line-height: 1.7;
-  background: var(--dim); border-radius: 5px; padding: 9px 11px;
-  border-left: 2px solid var(--cc);
-}
-.scenario-desc strong { color: var(--text); font-weight: 500; }
-
-/* ── CONTROLS ── */
-.ctrl-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.ctrl-row:last-child { margin-bottom: 0; }
-.ctrl-label { font-size: 11px; color: var(--muted); white-space: nowrap; width: 100px; flex-shrink: 0; }
-.ctrl-row input[type=range] { flex: 1; accent-color: var(--cc); cursor: pointer; }
-.ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--text); width: 36px; text-align: right; flex-shrink: 0; }
-
-/* hide defection-award row for scenarios where it's irrelevant */
-.hide { display: none !important; }
-
-/* ── BUTTONS ── */
-.btn-row { display: flex; gap: 6px; }
-button {
-  font-family: var(--font-body); font-size: 12px; font-weight: 500;
-  border: none; border-radius: 5px; padding: 7px 12px;
-  cursor: pointer; transition: opacity .15s, transform .1s; flex: 1;
-}
-button:hover { opacity: .82; } button:active { transform: scale(.97); }
-button:disabled { opacity: .3; cursor: not-allowed; }
-#btn-run   { background: var(--cc); color: #fff; }
-#btn-step  { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-#btn-reset { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
-
-/* ── TICK ── */
-.tick-block { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
-.tick-num { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--cc); line-height: 1; }
-.tick-lbl { font-size: 10px; color: var(--muted); }
-
-/* ── FREQUENCY BARS ── */
-.freq-bars { display: flex; flex-direction: column; gap: 7px; }
-.freq-row  { display: flex; align-items: center; gap: 8px; }
-.freq-dot  { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
-.freq-name { font-family: var(--font-mono); font-size: 10px; width: 28px; flex-shrink: 0; color: var(--muted); }
-.freq-track { flex: 1; height: 5px; background: var(--dim); border-radius: 3px; overflow: hidden; }
-.freq-fill  { height: 100%; border-radius: 3px; transition: width .25s; }
-.freq-pct   { font-family: var(--font-mono); font-size: 10px; color: var(--muted); width: 34px; text-align: right; }
-
-/* ── CHART ── */
-canvas#chart { display: block; width: 100%; }
-
-/* ── LEGEND ── */
-.legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.leg-item { display: flex; align-items: flex-start; gap: 7px; padding: 7px 9px; border-radius: 5px; background: var(--dim); }
-.leg-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; margin-top: 2px; }
-.leg-text { font-size: 10px; color: var(--muted); line-height: 1.5; }
-.leg-text strong { color: var(--text); font-weight: 500; display: block; font-family: var(--font-mono); font-size: 11px; }
-
-select {
+.gctrl { display: flex; align-items: center; gap: 8px; }
+.gctrl label { font-size: 11px; color: var(--muted); white-space: nowrap; font-family: var(--font-mono); }
+.gctrl input[type=range] { width: 90px; accent-color: var(--cc); cursor: pointer; }
+.gctrl select {
   background: var(--dim); border: 1px solid var(--border); border-radius: 4px;
   color: var(--text); font-family: var(--font-mono); font-size: 11px; padding: 4px 8px; cursor: pointer;
 }
+.gval { font-family: var(--font-mono); font-size: 11px; color: var(--text); min-width: 34px; }
+
+.global-btns { display: flex; gap: 6px; margin-left: auto; }
+.global-btns button {
+  font-family: var(--font-body); font-size: 12px; font-weight: 500;
+  border: none; border-radius: 5px; padding: 7px 16px; cursor: pointer;
+  transition: opacity .15s;
+}
+.global-btns button:hover { opacity: .82; }
+#gbtn-run   { background: var(--cc); color: #fff; }
+#gbtn-step  { background: var(--dim); color: var(--text); border: 1px solid var(--border); }
+#gbtn-reset { background: var(--dim); color: var(--muted); border: 1px solid var(--border); }
+
+/* ── SCENARIOS STACK ── */
+.scenarios { display: flex; flex-direction: column; }
+
+/* ── SINGLE SCENARIO BLOCK ── */
+.scenario-block {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  min-height: 340px;
+}
+.scenario-block:last-child { border-bottom: none; }
+
+/* left: canvas */
+.sc-canvas-col {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px;
+  background: #000;
+  border-right: 1px solid var(--border);
+}
+.sc-canvas-col canvas {
+  display: block; image-rendering: pixelated;
+  border: 1px solid var(--border); border-radius: 3px;
+}
+
+/* right: info */
+.sc-info {
+  flex: 1; padding: 18px 22px;
+  display: flex; flex-direction: column; gap: 14px;
+  min-width: 0;
+}
+
+.sc-header { display: flex; align-items: baseline; gap: 12px; }
+.sc-num {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap;
+}
+.sc-title {
+  font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text);
+}
+.sc-desc {
+  font-size: 12px; color: var(--muted); line-height: 1.75;
+  border-left: 2px solid var(--border); padding-left: 10px;
+}
+.sc-desc strong { color: var(--text); font-weight: 500; }
+
+/* tick counter */
+.sc-tick {
+  font-family: var(--font-mono); font-size: 22px; font-weight: 700;
+  color: var(--cc); line-height: 1;
+}
+.sc-tick span { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+/* freq bars */
+.freq-bars { display: flex; flex-direction: column; gap: 6px; }
+.freq-row  { display: flex; align-items: center; gap: 8px; }
+.freq-dot  { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+.freq-name { font-family: var(--font-mono); font-size: 10px; width: 28px; flex-shrink: 0; color: var(--muted); }
+.freq-track { flex: 1; height: 4px; background: var(--dim); border-radius: 2px; overflow: hidden; max-width: 200px; }
+.freq-fill  { height: 100%; border-radius: 2px; transition: width .25s; }
+.freq-pct   { font-family: var(--font-mono); font-size: 10px; color: var(--muted); width: 34px; text-align: right; }
+
+/* mini chart */
+.sc-chart-wrap { flex: 1; min-height: 80px; }
+.sc-chart-wrap canvas { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -148,506 +136,419 @@ select {
   <span class="sub">// patch model · cellular automaton · NetLogo → browser</span>
 </header>
 
-<!-- SCENARIO TABS -->
-<div class="tab-bar">
-  <button class="tab-btn active" data-scenario="base">Base</button>
-  <button class="tab-btn" data-scenario="cooperate-all">1. Always Cooperate</button>
-  <button class="tab-btn" data-scenario="tft">2. Tit-for-Tat</button>
-  <button class="tab-btn" data-scenario="tft-forgive">3. TfT w/ Forgiveness</button>
-  <button class="tab-btn" data-scenario="defect-all">4. Always Defect</button>
-</div>
-
-<div class="layout">
-
-  <!-- GRID -->
-  <div class="canvas-col" id="canvas-col">
-    <canvas id="grid"></canvas>
+<!-- GLOBAL CONTROLS -->
+<div class="global-bar">
+  <div class="gctrl">
+    <label>Grid</label>
+    <select id="grid-size">
+      <option value="50">50×50</option>
+      <option value="75">75×75</option>
+      <option value="100" selected>100×100</option>
+      <option value="150">150×150</option>
+      <option value="300">300×300</option>
+    </select>
   </div>
-
-  <!-- PANEL -->
-  <div class="panel">
-
-    <!-- Scenario description -->
-    <div class="p-section">
-      <div class="sec-label">Scenario</div>
-      <div class="scenario-desc" id="scenario-desc"></div>
-    </div>
-
-    <!-- Parameters -->
-    <div class="p-section">
-      <div class="sec-label">Parameters</div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Grid size</span>
-        <select id="grid-size">
-          <option value="50">50 × 50</option>
-          <option value="75">75 × 75</option>
-          <option value="100" selected>100 × 100</option>
-          <option value="150">150 × 150</option>
-          <option value="300">300 × 300</option>
-        </select>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Initial cooperation</span>
-        <input type="range" id="sl-init" min="0" max="100" value="50"/>
-        <span class="ctrl-val" id="v-init">50%</span>
-      </div>
-      <div class="ctrl-row" id="row-defect">
-        <span class="ctrl-label">Defection award</span>
-        <input type="range" id="sl-defect" min="0" max="3.0" step="0.05" value="1.5"/>
-        <span class="ctrl-val" id="v-defect">1.50</span>
-      </div>
-      <div class="ctrl-row">
-        <span class="ctrl-label">Speed</span>
-        <input type="range" id="sl-speed" min="1" max="20" value="8"/>
-        <span class="ctrl-val" id="v-speed">8</span>
-      </div>
-    </div>
-
-    <!-- Run controls -->
-    <div class="p-section">
-      <div class="sec-label">Simulation</div>
-      <div class="btn-row">
-        <button id="btn-run">▶ Run</button>
-        <button id="btn-step">Step</button>
-        <button id="btn-reset">↺ Reset</button>
-      </div>
-    </div>
-
-    <!-- Stats -->
-    <div class="p-section">
-      <div class="tick-block">
-        <span class="tick-num" id="tick-display">0</span>
-        <span class="tick-lbl">ticks</span>
-      </div>
-      <div class="sec-label">State frequency</div>
-      <div class="freq-bars">
-        <div class="freq-row">
-          <div class="freq-dot" style="background:var(--cc)"></div>
-          <span class="freq-name">C→C</span>
-          <div class="freq-track"><div class="freq-fill" id="bar-cc" style="background:var(--cc);width:0%"></div></div>
-          <span class="freq-pct" id="pct-cc">0%</span>
-        </div>
-        <div class="freq-row">
-          <div class="freq-dot" style="background:var(--dd)"></div>
-          <span class="freq-name">D→D</span>
-          <div class="freq-track"><div class="freq-fill" id="bar-dd" style="background:var(--dd);width:0%"></div></div>
-          <span class="freq-pct" id="pct-dd">0%</span>
-        </div>
-        <div class="freq-row">
-          <div class="freq-dot" style="background:var(--cd)"></div>
-          <span class="freq-name">C→D</span>
-          <div class="freq-track"><div class="freq-fill" id="bar-cd" style="background:var(--cd);width:0%"></div></div>
-          <span class="freq-pct" id="pct-cd">0%</span>
-        </div>
-        <div class="freq-row">
-          <div class="freq-dot" style="background:var(--dc)"></div>
-          <span class="freq-name">D→C</span>
-          <div class="freq-track"><div class="freq-fill" id="bar-dc" style="background:var(--dc);width:0%"></div></div>
-          <span class="freq-pct" id="pct-dc">0%</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Chart -->
-    <div class="p-section">
-      <div class="sec-label">Cooperation over time</div>
-      <canvas id="chart" height="110"></canvas>
-    </div>
-
-    <!-- Legend -->
-    <div class="p-section">
-      <div class="sec-label">State legend</div>
-      <div class="legend-grid">
-        <div class="leg-item"><div class="leg-swatch" style="background:var(--cc)"></div>
-          <div class="leg-text"><strong>C → C</strong>Cooperating, stays cooperating</div></div>
-        <div class="leg-item"><div class="leg-swatch" style="background:var(--dd)"></div>
-          <div class="leg-text"><strong>D → D</strong>Defecting, stays defecting</div></div>
-        <div class="leg-item"><div class="leg-swatch" style="background:var(--cd)"></div>
-          <div class="leg-text"><strong>C → D</strong>Was cooperating, switched to defect</div></div>
-        <div class="leg-item"><div class="leg-swatch" style="background:var(--dc)"></div>
-          <div class="leg-text"><strong>D → C</strong>Was defecting, switched to cooperate</div></div>
-      </div>
-    </div>
-
+  <div class="gctrl">
+    <label>Init coop</label>
+    <input type="range" id="sl-init" min="0" max="100" value="50"/>
+    <span class="gval" id="v-init">50%</span>
+  </div>
+  <div class="gctrl">
+    <label>Defection award (Base only)</label>
+    <input type="range" id="sl-defect" min="0" max="3" step="0.05" value="1.5"/>
+    <span class="gval" id="v-defect">1.50</span>
+  </div>
+  <div class="gctrl">
+    <label>Speed</label>
+    <input type="range" id="sl-speed" min="1" max="20" value="8"/>
+    <span class="gval" id="v-speed">8</span>
+  </div>
+  <div class="global-btns">
+    <button id="gbtn-run">▶ Run All</button>
+    <button id="gbtn-step">Step All</button>
+    <button id="gbtn-reset">↺ Reset All</button>
   </div>
 </div>
+
+<!-- SCENARIO BLOCKS -->
+<div class="scenarios" id="scenarios"></div>
 
 <script>
-// ── SCENARIO DEFINITIONS ─────────────────────────────────────────────────────
-const SCENARIOS = {
-  'base': {
-    label: 'Base',
-    desc: '<strong>Imitate the best neighbor.</strong> Each patch plays its current strategy, then adopts the strategy of whichever neighbor (including itself) scored highest. Defection award scales the payoff for defectors.',
-    showDefectAward: true,
+// ── SCENARIO DEFS ─────────────────────────────────────────────────────────────
+const SCENARIO_DEFS = [
+  {
+    key: 'base',
+    num: 'Base',
+    title: 'Imitate the Best',
+    desc: 'Each patch plays its current strategy, scores against all 8 neighbors, then <strong>adopts the strategy of whichever neighbor scored highest</strong>. Defection award scales the payoff of defectors.',
   },
-  'cooperate-all': {
-    label: '1. Always Cooperate',
-    desc: '<strong>Always cooperate</strong>, regardless of what neighboring patches did. No history is consulted. The grid converges to all-blue immediately.',
-    showDefectAward: false,
+  {
+    key: 'cooperate-all',
+    num: 'Scenario 1',
+    title: 'Always Cooperate',
+    desc: '<strong>Unconditional cooperation.</strong> Every patch cooperates every round regardless of what neighbors do. No history, no adaptation.',
   },
-  'tft': {
-    label: '2. Tit-for-Tat',
-    desc: '<strong>Cooperate only if a neighbor has <em>never</em> defected.</strong> Each patch tracks the full history of every neighbor. One defection permanently ends cooperation with that neighbor.',
-    showDefectAward: false,
+  {
+    key: 'tft',
+    num: 'Scenario 2',
+    title: 'Tit-for-Tat',
+    desc: '<strong>Cooperate only with neighbors who have never defected.</strong> One defection permanently blacklists a neighbor. The patch defects if any neighbor has ever betrayed it.',
   },
-  'tft-forgive': {
-    label: '3. TfT w/ Forgiveness',
-    desc: '<strong>Cooperate if the neighbor cooperated last round.</strong> Only the previous tick matters — past betrayals are forgotten. A defector can regain cooperation by cooperating once.',
-    showDefectAward: false,
+  {
+    key: 'tft-forgive',
+    num: 'Scenario 3',
+    title: 'Tit-for-Tat with Forgiveness',
+    desc: '<strong>Mirror what neighbors did last round.</strong> Only the previous tick matters — past betrayals are forgiven. Cooperates if a majority of neighbors cooperated last tick.',
   },
-  'defect-all': {
-    label: '4. Always Defect',
-    desc: '<strong>Always defect</strong>, regardless of what neighboring patches did. No history is consulted. The grid converges to all-red immediately.',
-    showDefectAward: false,
+  {
+    key: 'defect-all',
+    num: 'Scenario 4',
+    title: 'Always Defect',
+    desc: '<strong>Unconditional defection.</strong> Every patch defects every round regardless of what neighbors do. No history, no adaptation.',
   },
-};
-
-let currentScenario = 'base';
+];
 
 // ── COLORS ───────────────────────────────────────────────────────────────────
 const COLOR = {
-  cc: [61,  126, 255],
-  dd: [224,  60,  60],
+  cc: [61, 126, 255],
+  dd: [224, 60,  60],
   cd: [64,  194, 100],
-  dc: [240, 185,  41],
+  dc: [240, 185, 41],
 };
 
-// ── STATE ────────────────────────────────────────────────────────────────────
-let N           = 100;
-let cooperate   = [];
-let oldCoop     = [];
-let score       = [];
-// Per-neighbor defection history for tft (neverDefected[i][j] = true if j never defected vs i)
-let neverDefected = [];
-// Last-round cooperate snapshot for tft-forgive
-let prevCoop    = [];
+// ── GLOBAL PARAMS ─────────────────────────────────────────────────────────────
+let N        = 100;
+let running  = false;
+let rafId    = null;
+let frameAcc = 0;
+let lastTime = null;
 
-let tick        = 0;
-let running     = false;
-let rafId       = null;
-let frameAcc    = 0;
-let lastTime    = null;
-let history     = { cc:[], dd:[], cd:[], dc:[] };
+// ── PER-SCENARIO STATE ────────────────────────────────────────────────────────
+const sims = {};   // keyed by scenario key
 
-// ── CANVAS ───────────────────────────────────────────────────────────────────
-const gridCanvas = document.getElementById("grid");
-const gctx       = gridCanvas.getContext("2d");
-let   imgData, pixels;
-
-function squareSize() {
-  const col = document.getElementById("canvas-col");
-  const pad = 40;
-  return Math.max(200, Math.min(col.clientWidth - pad, col.clientHeight - pad));
-}
-function resizeGrid() {
-  const sz = squareSize();
-  gridCanvas.width  = sz;
-  gridCanvas.height = sz;
-  gridCanvas.style.width  = sz + "px";
-  gridCanvas.style.height = sz + "px";
-  imgData = gctx.createImageData(N, N);
-  pixels  = imgData.data;
+function makeSim(key) {
+  return {
+    key,
+    cooperate:    new Uint8Array(0),
+    oldCoop:      new Uint8Array(0),
+    score:        new Float32Array(0),
+    prevCoop:     new Uint8Array(0),
+    neverDefected: [],
+    tick: 0,
+    history: { cc:[], dd:[], cd:[], dc:[] },
+    // DOM refs set after build
+    canvas: null, chartCanvas: null,
+    tickEl: null,
+    barEls: {}, pctEls: {},
+  };
 }
 
-// ── NEIGHBOR INDICES (precomputed) ───────────────────────────────────────────
+// ── NEIGHBOR CACHE ────────────────────────────────────────────────────────────
 let neighborCache = [];
 function buildNeighborCache() {
   neighborCache = [];
-  for (let r = 0; r < N; r++) {
+  for (let r = 0; r < N; r++)
     for (let c = 0; c < N; c++) {
       const nb = [];
       for (let dr = -1; dr <= 1; dr++)
         for (let dc = -1; dc <= 1; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          nb.push(((r + dr + N) % N) * N + ((c + dc + N) % N));
+          if (!dr && !dc) continue;
+          nb.push(((r+dr+N)%N)*N + ((c+dc+N)%N));
         }
       neighborCache.push(nb);
     }
-  }
 }
 
-// ── SETUP ─────────────────────────────────────────────────────────────────────
-function setup() {
+// ── SETUP ALL ─────────────────────────────────────────────────────────────────
+function setupAll() {
   buildNeighborCache();
   const initCoop = parseInt(document.getElementById("sl-init").value) / 100;
   const total = N * N;
-  cooperate     = new Uint8Array(total);
-  oldCoop       = new Uint8Array(total);
-  score         = new Float32Array(total);
-  prevCoop      = new Uint8Array(total);
-  neverDefected = [];   // sparse: neverDefected[i] = Set of neighbor indices who have never defected
+  // shared random init pattern
+  const initArr = new Uint8Array(total);
+  for (let i = 0; i < total; i++) initArr[i] = Math.random() < initCoop ? 1 : 0;
 
-  for (let i = 0; i < total; i++) {
-    cooperate[i] = Math.random() < initCoop ? 1 : 0;
-    oldCoop[i]   = cooperate[i];
-    prevCoop[i]  = cooperate[i];
-    // For TfT: start assuming neighbors have never defected
-    neverDefected[i] = new Set(neighborCache[i]);
-  }
-  tick = 0;
-  history = { cc:[], dd:[], cd:[], dc:[] };
-  document.getElementById("tick-display").textContent = 0;
-  clearChart();
-  render();
-  updateFreq();
+  SCENARIO_DEFS.forEach(def => {
+    const s = sims[def.key];
+    s.cooperate     = initArr.slice();
+    s.oldCoop       = initArr.slice();
+    s.score         = new Float32Array(total);
+    s.prevCoop      = initArr.slice();
+    s.neverDefected = [];
+    for (let i = 0; i < total; i++)
+      s.neverDefected[i] = new Set(neighborCache[i]);
+    s.tick = 0;
+    s.history = { cc:[], dd:[], cd:[], dc:[] };
+    s.tickEl.textContent = 0;
+    clearChart(s);
+    renderSim(s);
+    updateFreq(s);
+  });
 }
 
-// ── TICK LOGIC per scenario ───────────────────────────────────────────────────
-
-// BASE: interact then imitate best neighbor
-function tickBase() {
-  const defAward = parseFloat(document.getElementById("sl-defect").value);
-  const total = N * N;
-  // interact
-  for (let i = 0; i < total; i++) {
-    const nb = neighborCache[i];
-    let coops = 0;
-    for (const j of nb) coops += cooperate[j];
-    score[i] = cooperate[i] ? coops : defAward * coops;
-  }
-  // select strategy
-  const newCoop = new Uint8Array(total);
-  for (let i = 0; i < total; i++) {
-    let bestScore = score[i];
-    let bestCoop  = cooperate[i];
-    for (const j of neighborCache[i]) {
-      if (score[j] > bestScore) { bestScore = score[j]; bestCoop = cooperate[j]; }
-    }
-    oldCoop[i] = cooperate[i];
-    newCoop[i] = bestCoop;
-  }
-  cooperate = newCoop;
+// ── CANVAS SIZING ─────────────────────────────────────────────────────────────
+function canvasSize() {
+  // aim for something that looks big but leaves room for info panel
+  const vw = window.innerWidth;
+  // info panel ~340px, padding ~36px, border 1px
+  const available = Math.min(vw - 380, 600);
+  return Math.max(200, available);
 }
 
-// COOPERATE-ALL: everyone cooperates unconditionally
-function tickCooperateAll() {
-  const total = N * N;
-  for (let i = 0; i < total; i++) {
-    oldCoop[i]   = cooperate[i];
-    cooperate[i] = 1;
-  }
+function resizeAllCanvases() {
+  const sz = canvasSize();
+  SCENARIO_DEFS.forEach(def => {
+    const s = sims[def.key];
+    if (!s.canvas) return;
+    s.canvas.width  = N;
+    s.canvas.height = N;
+    s.canvas.style.width  = sz + "px";
+    s.canvas.style.height = sz + "px";
+    s.imgData = s.canvas.getContext("2d").createImageData(N, N);
+    s.pixels  = s.imgData.data;
+  });
 }
 
-// DEFECT-ALL: everyone defects unconditionally
-function tickDefectAll() {
-  const total = N * N;
-  for (let i = 0; i < total; i++) {
-    oldCoop[i]   = cooperate[i];
-    cooperate[i] = 0;
-  }
+// ── BUILD DOM ─────────────────────────────────────────────────────────────────
+function buildDOM() {
+  const container = document.getElementById("scenarios");
+  container.innerHTML = "";
+
+  SCENARIO_DEFS.forEach(def => {
+    const s = sims[def.key] = makeSim(def.key);
+    const sz = canvasSize();
+
+    const block = document.createElement("div");
+    block.className = "scenario-block";
+    block.innerHTML = `
+      <div class="sc-canvas-col">
+        <canvas id="cv-${def.key}" width="${N}" height="${N}"
+          style="width:${sz}px;height:${sz}px"></canvas>
+      </div>
+      <div class="sc-info">
+        <div class="sc-header">
+          <span class="sc-num">${def.num}</span>
+          <span class="sc-title">${def.title}</span>
+        </div>
+        <div class="sc-desc">${def.desc}</div>
+        <div>
+          <div class="sc-tick" id="tick-${def.key}">0 <span>ticks</span></div>
+        </div>
+        <div class="freq-bars">
+          ${['cc','dd','cd','dc'].map(k => `
+          <div class="freq-row">
+            <div class="freq-dot" style="background:var(--${k})"></div>
+            <span class="freq-name">${k.toUpperCase().replace('CC','C→C').replace('DD','D→D').replace('CD','C→D').replace('DC','D→C')}</span>
+            <div class="freq-track"><div class="freq-fill" id="bar-${def.key}-${k}" style="background:var(--${k});width:0%"></div></div>
+            <span class="freq-pct" id="pct-${def.key}-${k}">0%</span>
+          </div>`).join('')}
+        </div>
+        <div class="sc-chart-wrap">
+          <canvas id="chart-${def.key}"></canvas>
+        </div>
+      </div>`;
+    container.appendChild(block);
+
+    // wire DOM refs
+    s.canvas      = document.getElementById(`cv-${def.key}`);
+    s.chartCanvas = document.getElementById(`chart-${def.key}`);
+    s.tickEl      = document.getElementById(`tick-${def.key}`);
+    s.imgData     = s.canvas.getContext("2d").createImageData(N, N);
+    s.pixels      = s.imgData.data;
+    ['cc','dd','cd','dc'].forEach(k => {
+      s.barEls[k] = document.getElementById(`bar-${def.key}-${k}`);
+      s.pctEls[k] = document.getElementById(`pct-${def.key}-${k}`);
+    });
+  });
 }
 
-// TIT-FOR-TAT: cooperate with neighbor only if they have NEVER defected
-// Each patch decides independently per neighbor, then takes majority vote
-// (or: cooperate if ALL 8 neighbors have never defected, else defect)
-// More faithful interpretation: patch cooperates if ALL neighbors have never defected
-function tickTft() {
+// ── TICK LOGIC ────────────────────────────────────────────────────────────────
+function tickSim(s) {
   const total = N * N;
-  const newCoop = new Uint8Array(total);
-
-  for (let i = 0; i < total; i++) {
-    // Update neverDefected: if a neighbor defected last tick, remove them
-    for (const j of neighborCache[i]) {
-      if (!cooperate[j]) {
-        neverDefected[i].delete(j);
+  switch (s.key) {
+    case 'base': {
+      const defAward = parseFloat(document.getElementById("sl-defect").value);
+      for (let i = 0; i < total; i++) {
+        const nb = neighborCache[i];
+        let coops = 0; for (const j of nb) coops += s.cooperate[j];
+        s.score[i] = s.cooperate[i] ? coops : defAward * coops;
       }
+      const newC = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        let bScore = s.score[i], bCoop = s.cooperate[i];
+        for (const j of neighborCache[i]) {
+          if (s.score[j] > bScore) { bScore = s.score[j]; bCoop = s.cooperate[j]; }
+        }
+        s.oldCoop[i] = s.cooperate[i]; newC[i] = bCoop;
+      }
+      s.cooperate = newC;
+      break;
     }
-    // Cooperate only if ALL current neighbors have never defected
-    let allClean = true;
-    for (const j of neighborCache[i]) {
-      if (!neverDefected[i].has(j)) { allClean = false; break; }
+    case 'cooperate-all':
+      for (let i = 0; i < total; i++) { s.oldCoop[i] = s.cooperate[i]; s.cooperate[i] = 1; }
+      break;
+    case 'defect-all':
+      for (let i = 0; i < total; i++) { s.oldCoop[i] = s.cooperate[i]; s.cooperate[i] = 0; }
+      break;
+    case 'tft': {
+      const newC = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        for (const j of neighborCache[i]) if (!s.cooperate[j]) s.neverDefected[i].delete(j);
+        let allClean = true;
+        for (const j of neighborCache[i]) if (!s.neverDefected[i].has(j)) { allClean = false; break; }
+        s.oldCoop[i] = s.cooperate[i]; newC[i] = allClean ? 1 : 0;
+      }
+      s.cooperate = newC;
+      break;
     }
-    oldCoop[i]  = cooperate[i];
-    newCoop[i]  = allClean ? 1 : 0;
+    case 'tft-forgive': {
+      const newC = new Uint8Array(total);
+      const snap = s.cooperate.slice();
+      for (let i = 0; i < total; i++) {
+        const nb = neighborCache[i];
+        let coops = 0; for (const j of nb) coops += s.prevCoop[j];
+        s.oldCoop[i] = s.cooperate[i]; newC[i] = coops > nb.length / 2 ? 1 : 0;
+      }
+      s.prevCoop = snap; s.cooperate = newC;
+      break;
+    }
   }
-  cooperate = newCoop;
-}
-
-// TIT-FOR-TAT WITH FORGIVENESS: cooperate if neighbor cooperated LAST round
-// Patch cooperates if a MAJORITY of neighbors cooperated last tick
-function tickTftForgive() {
-  const total = N * N;
-  const newCoop = new Uint8Array(total);
-  // snapshot current as "previous" for next tick after update
-  const snapshot = cooperate.slice();
-
-  for (let i = 0; i < total; i++) {
-    const nb = neighborCache[i];
-    let coopsLastRound = 0;
-    for (const j of nb) coopsLastRound += prevCoop[j];
-    oldCoop[i]  = cooperate[i];
-    // Cooperate if majority of neighbors cooperated last round
-    newCoop[i] = (coopsLastRound > nb.length / 2) ? 1 : 0;
-  }
-  prevCoop  = snapshot;
-  cooperate = newCoop;
-}
-
-function doTick() {
-  switch (currentScenario) {
-    case 'base':         tickBase();         break;
-    case 'cooperate-all': tickCooperateAll(); break;
-    case 'tft':          tickTft();          break;
-    case 'tft-forgive':  tickTftForgive();   break;
-    case 'defect-all':   tickDefectAll();    break;
-  }
-  tick++;
-  document.getElementById("tick-display").textContent = tick;
-  render();
-  updateFreq();
-  pushHistory();
-  drawChart();
+  s.tick++;
+  s.tickEl.innerHTML = `${s.tick} <span>ticks</span>`;
+  renderSim(s);
+  updateFreq(s);
+  pushHistory(s);
+  drawChart(s);
 }
 
 // ── RENDER ────────────────────────────────────────────────────────────────────
-function render() {
+function renderSim(s) {
+  const px = s.pixels;
   for (let i = 0; i < N * N; i++) {
-    const oc = oldCoop[i], nc = cooperate[i];
+    const oc = s.oldCoop[i], nc = s.cooperate[i];
     const [r, g, b] = oc && nc ? COLOR.cc : !oc && !nc ? COLOR.dd : oc && !nc ? COLOR.cd : COLOR.dc;
-    const p = i * 4;
-    pixels[p] = r; pixels[p+1] = g; pixels[p+2] = b; pixels[p+3] = 255;
+    const p = i * 4; px[p]=r; px[p+1]=g; px[p+2]=b; px[p+3]=255;
   }
-  gctx.putImageData(imgData, 0, 0);
+  s.canvas.getContext("2d").putImageData(s.imgData, 0, 0);
 }
 
 // ── FREQUENCY ─────────────────────────────────────────────────────────────────
-function countStates() {
-  let cc=0, dd=0, cd=0, dc=0;
-  for (let i = 0; i < N*N; i++) {
-    const oc = oldCoop[i], nc = cooperate[i];
-    if (oc && nc) cc++; else if (!oc && !nc) dd++;
-    else if (oc && !nc) cd++; else dc++;
+function countStates(s) {
+  let cc=0,dd=0,cd=0,dc=0;
+  for (let i=0;i<N*N;i++) {
+    const oc=s.oldCoop[i],nc=s.cooperate[i];
+    if(oc&&nc)cc++; else if(!oc&&!nc)dd++; else if(oc&&!nc)cd++; else dc++;
   }
-  return { cc, dd, cd, dc, total: N*N };
+  return {cc,dd,cd,dc,total:N*N};
 }
-function updateFreq() {
-  const { cc, dd, cd, dc, total } = countStates();
-  for (const [key, val] of [["cc",cc],["dd",dd],["cd",cd],["dc",dc]]) {
-    const pct = ((val / total) * 100).toFixed(1);
-    document.getElementById(`bar-${key}`).style.width = pct + "%";
-    document.getElementById(`pct-${key}`).textContent = pct + "%";
+function updateFreq(s) {
+  const {cc,dd,cd,dc,total}=countStates(s);
+  for(const [k,v] of [['cc',cc],['dd',dd],['cd',cd],['dc',dc]]){
+    const p=((v/total)*100).toFixed(1);
+    s.barEls[k].style.width=p+'%'; s.pctEls[k].textContent=p+'%';
   }
 }
-function pushHistory() {
-  const { cc, dd, cd, dc, total } = countStates();
-  history.cc.push(cc/total); history.dd.push(dd/total);
-  history.cd.push(cd/total); history.dc.push(dc/total);
-  if (history.cc.length > 300) {
-    history.cc.shift(); history.dd.shift(); history.cd.shift(); history.dc.shift();
+function pushHistory(s) {
+  const {cc,dd,cd,dc,total}=countStates(s);
+  s.history.cc.push(cc/total); s.history.dd.push(dd/total);
+  s.history.cd.push(cd/total); s.history.dc.push(dc/total);
+  if(s.history.cc.length>300){
+    s.history.cc.shift();s.history.dd.shift();s.history.cd.shift();s.history.dc.shift();
   }
 }
 
 // ── CHART ─────────────────────────────────────────────────────────────────────
-const chartCanvas = document.getElementById("chart");
-const cctx        = chartCanvas.getContext("2d");
-
-function clearChart() {
-  const W = chartCanvas.offsetWidth || 200, H = chartCanvas.offsetHeight || 110;
-  chartCanvas.width = W * devicePixelRatio; chartCanvas.height = H * devicePixelRatio;
-  cctx.scale(devicePixelRatio, devicePixelRatio);
-  cctx.clearRect(0, 0, W, H);
+function clearChart(s) {
+  const c=s.chartCanvas, W=c.offsetWidth||200, H=c.offsetHeight||90;
+  c.width=W*devicePixelRatio; c.height=H*devicePixelRatio;
+  const cx=c.getContext("2d"); cx.scale(devicePixelRatio,devicePixelRatio);
+  cx.clearRect(0,0,W,H);
 }
-function drawChart() {
-  const W = chartCanvas.offsetWidth || 200, H = chartCanvas.offsetHeight || 110;
-  chartCanvas.width = W * devicePixelRatio; chartCanvas.height = H * devicePixelRatio;
-  cctx.scale(devicePixelRatio, devicePixelRatio);
-  cctx.clearRect(0, 0, W, H);
-  const PAD = { top:6, right:8, bottom:20, left:28 };
-  const pw = W - PAD.left - PAD.right, ph = H - PAD.top - PAD.bottom;
-  const len = history.cc.length;
-  if (len < 2) return;
-  cctx.strokeStyle = "#1e1e2e"; cctx.lineWidth = 1;
-  cctx.fillStyle = "#5a5f7a"; cctx.font = "9px JetBrains Mono,monospace"; cctx.textAlign = "right";
-  for (let i = 0; i <= 4; i++) {
-    const y = PAD.top + ph - (i/4)*ph;
-    cctx.beginPath(); cctx.moveTo(PAD.left,y); cctx.lineTo(PAD.left+pw,y); cctx.stroke();
-    cctx.fillText((i*25)+"%", PAD.left-3, y+3);
+function drawChart(s) {
+  const c=s.chartCanvas;
+  const W=c.offsetWidth||200, H=c.offsetHeight||90;
+  c.width=W*devicePixelRatio; c.height=H*devicePixelRatio;
+  const cx=c.getContext("2d"); cx.scale(devicePixelRatio,devicePixelRatio);
+  cx.clearRect(0,0,W,H);
+  const PAD={top:5,right:6,bottom:18,left:26};
+  const pw=W-PAD.left-PAD.right, ph=H-PAD.top-PAD.bottom;
+  const len=s.history.cc.length; if(len<2)return;
+  cx.strokeStyle="#1e1e2e"; cx.lineWidth=1;
+  cx.fillStyle="#5a5f7a"; cx.font="8px JetBrains Mono,monospace"; cx.textAlign="right";
+  for(let i=0;i<=4;i++){
+    const y=PAD.top+ph-(i/4)*ph;
+    cx.beginPath();cx.moveTo(PAD.left,y);cx.lineTo(PAD.left+pw,y);cx.stroke();
+    cx.fillText((i*25)+"%",PAD.left-3,y+3);
   }
-  [["cc","#3d7eff"],["dd","#e03c3c"],["cd","#40c264"],["dc","#f0b929"]].forEach(([key, color]) => {
-    const data = history[key];
-    cctx.strokeStyle = color; cctx.lineWidth = 1.5; cctx.lineJoin = "round";
-    cctx.beginPath();
-    data.forEach((v, i) => {
-      const x = PAD.left + (i/(len-1))*pw, y = PAD.top + ph - v*ph;
-      i === 0 ? cctx.moveTo(x,y) : cctx.lineTo(x,y);
+  [['cc','#3d7eff'],['dd','#e03c3c'],['cd','#40c264'],['dc','#f0b929']].forEach(([k,col])=>{
+    const data=s.history[k];
+    cx.strokeStyle=col; cx.lineWidth=1.5; cx.lineJoin="round";
+    cx.beginPath();
+    data.forEach((v,i)=>{
+      const x=PAD.left+(i/(len-1))*pw, y=PAD.top+ph-v*ph;
+      i===0?cx.moveTo(x,y):cx.lineTo(x,y);
     });
-    cctx.stroke();
+    cx.stroke();
   });
-  cctx.fillStyle="#5a5f7a"; cctx.textAlign="center";
-  cctx.fillText("tick "+tick, PAD.left+pw/2, H-PAD.bottom+13);
+  cx.fillStyle="#5a5f7a";cx.textAlign="center";cx.font="8px JetBrains Mono,monospace";
+  cx.fillText("tick "+s.tick, PAD.left+pw/2, H-PAD.bottom+12);
 }
 
 // ── RUN LOOP ─────────────────────────────────────────────────────────────────
 function loop(ts) {
-  if (!running) return;
-  if (lastTime == null) lastTime = ts;
-  const dt = ts - lastTime; lastTime = ts;
-  const speed = parseInt(document.getElementById("sl-speed").value);
-  const msPerTick = Math.max(16, 200 / speed);
-  frameAcc += dt;
-  while (frameAcc >= msPerTick) { doTick(); frameAcc -= msPerTick; }
-  rafId = requestAnimationFrame(loop);
+  if(!running) return;
+  if(lastTime==null) lastTime=ts;
+  const dt=ts-lastTime; lastTime=ts;
+  const speed=parseInt(document.getElementById("sl-speed").value);
+  const msPerTick=Math.max(16,200/speed);
+  frameAcc+=dt;
+  while(frameAcc>=msPerTick){
+    SCENARIO_DEFS.forEach(def=>tickSim(sims[def.key]));
+    frameAcc-=msPerTick;
+  }
+  rafId=requestAnimationFrame(loop);
 }
-function stopSim() {
-  running = false;
-  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-  lastTime = null; frameAcc = 0;
-  document.getElementById("btn-run").textContent = "▶ Run";
-  document.getElementById("btn-step").disabled = false;
+function stopSim(){
+  running=false;
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  lastTime=null; frameAcc=0;
+  document.getElementById("gbtn-run").textContent="▶ Run All";
 }
-function startSim() {
-  running = true;
-  document.getElementById("btn-run").textContent = "⏸ Pause";
-  document.getElementById("btn-step").disabled = true;
-  rafId = requestAnimationFrame(loop);
-}
-
-// ── SCENARIO TAB SWITCH ───────────────────────────────────────────────────────
-function switchScenario(key) {
-  currentScenario = key;
-  // update tabs
-  document.querySelectorAll(".tab-btn").forEach(b => {
-    b.classList.toggle("active", b.dataset.scenario === key);
-  });
-  // update description
-  const sc = SCENARIOS[key];
-  document.getElementById("scenario-desc").innerHTML = sc.desc;
-  // show/hide defect award
-  document.getElementById("row-defect").classList.toggle("hide", !sc.showDefectAward);
-  // reset & re-setup
-  stopSim();
-  setup();
+function startSim(){
+  running=true;
+  document.getElementById("gbtn-run").textContent="⏸ Pause";
+  rafId=requestAnimationFrame(loop);
 }
 
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => switchScenario(btn.dataset.scenario));
+// ── GLOBAL CONTROLS ───────────────────────────────────────────────────────────
+document.getElementById("sl-init").addEventListener("input",e=>{
+  document.getElementById("v-init").textContent=e.target.value+"%";
 });
-
-// ── SLIDER / CONTROL LISTENERS ────────────────────────────────────────────────
-document.getElementById("sl-init").addEventListener("input", e => {
-  document.getElementById("v-init").textContent = e.target.value + "%";
+document.getElementById("sl-defect").addEventListener("input",e=>{
+  document.getElementById("v-defect").textContent=parseFloat(e.target.value).toFixed(2);
 });
-document.getElementById("sl-defect").addEventListener("input", e => {
-  document.getElementById("v-defect").textContent = parseFloat(e.target.value).toFixed(2);
+document.getElementById("sl-speed").addEventListener("input",e=>{
+  document.getElementById("v-speed").textContent=e.target.value;
 });
-document.getElementById("sl-speed").addEventListener("input", e => {
-  document.getElementById("v-speed").textContent = e.target.value;
+document.getElementById("grid-size").addEventListener("change",e=>{
+  N=parseInt(e.target.value);
+  stopSim(); buildDOM(); resizeAllCanvases(); setupAll();
 });
-document.getElementById("grid-size").addEventListener("change", e => {
-  N = parseInt(e.target.value); stopSim(); resizeGrid(); setup();
+document.getElementById("gbtn-run").addEventListener("click",()=>{
+  if(running)stopSim(); else startSim();
 });
-document.getElementById("btn-run").addEventListener("click", () => {
-  if (running) stopSim(); else startSim();
+document.getElementById("gbtn-step").addEventListener("click",()=>{
+  SCENARIO_DEFS.forEach(def=>tickSim(sims[def.key]));
 });
-document.getElementById("btn-step").addEventListener("click", () => {
-  if (!cooperate.length) setup(); doTick();
+document.getElementById("gbtn-reset").addEventListener("click",()=>{
+  stopSim(); setupAll();
 });
-document.getElementById("btn-reset").addEventListener("click", () => { stopSim(); setup(); });
-window.addEventListener("resize", () => { resizeGrid(); render(); });
+window.addEventListener("resize",()=>{ resizeAllCanvases(); });
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
-resizeGrid();
-switchScenario('base');
+buildDOM();
+resizeAllCanvases();
+setupAll();
 </script>
 </body>
 </html>
