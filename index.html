@@ -232,13 +232,13 @@ const SCENARIO_DEFS = [
     key: 'tft',
     num: 'Scenario 1',
     title: 'Unforgiveness',
-    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong>, the patch defects. Adjust <strong>N</strong> using the control slider below to set the tolerance threshold.',
+    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong> (1 to 7), the patch defects. Adjust <strong>N</strong> using the control slider below to set the tolerance threshold.',
   },
   {
     key: 'tft-forgive',
     num: 'Scenario 2',
     title: 'Tit-for-Tat with Forgiveness',
-    desc: '<strong>Mirror what the majority of neighbors did last round — and nothing further back.</strong> Each patch counts how many of its 8 neighbors cooperated in the <em>previous</em> tick. If more than 4 cooperated, the patch cooperates this tick; otherwise it defects. Critically, <strong>history beyond one tick is completely forgotten</strong>: a neighbor who defected last round but cooperates this round is treated as a cooperator. This forgiveness allows cooperation to re-emerge after local defection events.',
+    desc: '<strong>Cooperate with neighbors unless surrounded by more than N defectors from the previous round.</strong> Each patch counts how many of its 8 neighbors defected in the <em>previous</em> tick. If the count exceeds <strong>N</strong> (1 to 7), the patch defects; otherwise it cooperates. History beyond one tick is completely forgotten, allowing cooperation to re-emerge after local defection events.',
   },
   {
     key: 'imitate-best',
@@ -370,7 +370,12 @@ function buildDOM() {
         ${def.key === 'tft' ? `
         <div class="ctrl-group" style="max-width: 280px; margin: 2px 0;">
           <label>Defector Threshold (N): <span class="gval" id="v-tft-n">1</span></label>
-          <input type="range" id="sl-tft-n" min="1" max="8" step="1" value="1"/>
+          <input type="range" id="sl-tft-n" min="1" max="7" step="1" value="1"/>
+        </div>` : ''}
+        ${def.key === 'tft-forgive' ? `
+        <div class="ctrl-group" style="max-width: 280px; margin: 2px 0;">
+          <label>Defector Threshold (N): <span class="gval" id="v-tft-forgive-n">4</span></label>
+          <input type="range" id="sl-tft-forgive-n" min="1" max="7" step="1" value="4"/>
         </div>` : ''}
         <div class="sc-desc">${def.desc}</div>
         <div>
@@ -409,6 +414,14 @@ function buildDOM() {
         });
       }
     }
+    if (def.key === 'tft-forgive') {
+      const slN = document.getElementById("sl-tft-forgive-n");
+      if (slN) {
+        slN.addEventListener("input", e => {
+          document.getElementById("v-tft-forgive-n").textContent = e.target.value;
+        });
+      }
+    }
   });
 }
 
@@ -423,8 +436,9 @@ function tickSim(s) {
       for (let i = 0; i < total; i++) { 
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = 1;
+        // Random noise replaces player action with "Always defect" (0)
         if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
+          choice = 0;
         }
         newC[i] = choice; 
       }
@@ -449,8 +463,9 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = (priorDefectorCount > thresholdN) ? 0 : 1;
 
+        // Random noise replaces player action with "Always defect" (0)
         if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
+          choice = 0;
         }
         newC[i] = choice;
       }
@@ -459,18 +474,28 @@ function tickSim(s) {
     }
     case 'tft-forgive': { // Tit-for-Tat with Forgiveness
       const newC = new Uint8Array(total);
+      const thresholdNEl = document.getElementById("sl-tft-forgive-n");
+      const thresholdN = thresholdNEl ? parseInt(thresholdNEl.value) : 4;
       const snap = s.cooperate.slice();
+
       for (let i = 0; i < total; i++) {
         const nb = neighborCache[i];
-        let coops = 0; for (const j of nb) coops += s.prevCoop[j];
+        let prevDefectors = 0; 
+        for (const j of nb) {
+          if (!s.prevCoop[j]) prevDefectors++;
+        }
+
         s.oldCoop[i] = s.cooperate[i]; 
-        let choice = coops > nb.length / 2 ? 1 : 0;
+        let choice = (prevDefectors > thresholdN) ? 0 : 1;
+
+        // Random noise replaces player action with "Always defect" (0)
         if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
+          choice = 0;
         }
         newC[i] = choice;
       }
-      s.prevCoop = snap; s.cooperate = newC;
+      s.prevCoop = snap; 
+      s.cooperate = newC;
       break;
     }
     case 'imitate-best': { // Imitate the Best
@@ -488,8 +513,10 @@ function tickSim(s) {
         }
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = bCoop;
+
+        // Random noise replaces player action with "Always defect" (0)
         if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
+          choice = 0;
         }
         newC[i] = choice;
       }
