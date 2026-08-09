@@ -197,8 +197,13 @@ body {
     </div>
 
     <div class="ctrl-group">
-      <label>Random noise <span class="gval" id="v-noise">0.0%</span></label>
+      <label>Random Noise <span class="gval" id="v-noise">0.0%</span></label>
       <input type="range" id="sl-noise" min="0" max="25" step="0.5" value="0"/>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Defector's Invasion <span class="gval" id="v-invasion">0.0%</span></label>
+      <input type="range" id="sl-invasion" min="0" max="25" step="0.5" value="0"/>
     </div>
 
     <div class="ctrl-group">
@@ -429,6 +434,7 @@ function buildDOM() {
 function tickSim(s) {
   const total = N * N;
   const noiseProb = parseFloat(document.getElementById("sl-noise").value) / 100;
+  const invasionProb = parseFloat(document.getElementById("sl-invasion").value) / 100;
 
   switch (s.key) {
     case 'base': { // Always Cooperate
@@ -436,10 +442,16 @@ function tickSim(s) {
       for (let i = 0; i < total; i++) { 
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = 1;
-        // Random noise replaces player action with "Always defect" (0)
+
+        // 1. Random noise (random mutation)
         if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        // 2. Defector's invasion (replaces player with "Always Defect")
+        if (invasionProb > 0 && Math.random() < invasionProb) {
           choice = 0;
         }
+
         newC[i] = choice; 
       }
       s.cooperate = newC;
@@ -463,10 +475,15 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = (priorDefectorCount > thresholdN) ? 0 : 1;
 
-        // Random noise replaces player action with "Always defect" (0)
+        // 1. Random noise (random mutation)
         if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        // 2. Defector's invasion (replaces player with "Always Defect")
+        if (invasionProb > 0 && Math.random() < invasionProb) {
           choice = 0;
         }
+
         newC[i] = choice;
       }
       s.cooperate = newC;
@@ -488,10 +505,15 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = (prevDefectors > thresholdN) ? 0 : 1;
 
-        // Random noise replaces player action with "Always defect" (0)
+        // 1. Random noise (random mutation)
         if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        // 2. Defector's invasion (replaces player with "Always Defect")
+        if (invasionProb > 0 && Math.random() < invasionProb) {
           choice = 0;
         }
+
         newC[i] = choice;
       }
       s.prevCoop = snap; 
@@ -514,10 +536,15 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = bCoop;
 
-        // Random noise replaces player action with "Always defect" (0)
+        // 1. Random noise (random mutation)
         if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        // 2. Defector's invasion (replaces player with "Always Defect")
+        if (invasionProb > 0 && Math.random() < invasionProb) {
           choice = 0;
         }
+
         newC[i] = choice;
       }
       s.cooperate = newC;
@@ -694,6 +721,9 @@ document.getElementById("sl-defect").addEventListener("input",e=>{
 });
 document.getElementById("sl-noise").addEventListener("input",e=>{
   document.getElementById("v-noise").textContent=parseFloat(e.target.value).toFixed(1)+"%";
+});
+document.getElementById("sl-invasion").addEventListener("input",e=>{
+  document.getElementById("v-invasion").textContent=parseFloat(e.target.value).toFixed(1)+"%";
 });
 document.getElementById("sl-speed").addEventListener("input",e=>{
   document.getElementById("v-speed").textContent=e.target.value;
