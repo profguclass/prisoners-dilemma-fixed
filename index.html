@@ -24,45 +24,80 @@
 body {
   background: var(--bg); color: var(--text);
   font-family: var(--font-body); font-size: 13px;
+  overflow-x: hidden;
 }
 
-/* ── HEADER ── */
-header {
-  display: flex; align-items: baseline; gap: 14px;
-  padding: 14px 28px; border-bottom: 1px solid var(--border);
-  position: sticky; top: 0; z-index: 100;
-  background: rgba(10,10,15,0.92); backdrop-filter: blur(8px);
+/* ── LAYOUT STRUCTURE ── */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
 }
-header h1 { font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0.03em; }
-header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
 
-/* ── GLOBAL CONTROLS BAR ── */
-.global-bar {
-  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
-  padding: 12px 28px; border-bottom: 1px solid var(--border);
+/* ── LEFT SIDEBAR CONTROLS ── */
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
   background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
 }
-.gctrl { display: flex; align-items: center; gap: 8px; }
-.gctrl label { font-size: 11px; color: var(--muted); white-space: nowrap; font-family: var(--font-mono); }
-.gctrl input[type=range] { width: 90px; accent-color: var(--cc); cursor: pointer; }
-.gctrl select {
-  background: var(--dim); border: 1px solid var(--border); border-radius: 4px;
-  color: var(--text); font-family: var(--font-mono); font-size: 11px; padding: 4px 8px; cursor: pointer;
-}
-.gval { font-family: var(--font-mono); font-size: 11px; color: var(--text); min-width: 34px; }
 
-.global-btns { display: flex; gap: 6px; margin-left: auto; }
-.global-btns button {
-  font-family: var(--font-body); font-size: 12px; font-weight: 500;
-  border: none; border-radius: 5px; padding: 7px 16px; cursor: pointer;
-  transition: opacity .15s;
+.sidebar-header h1 {
+  font-family: var(--font-mono); font-size: 15px; font-weight: 700; letter-spacing: 0.03em;
 }
-.global-btns button:hover { opacity: .82; }
+.sidebar-header .sub {
+  font-size: 11px; color: var(--muted); font-family: var(--font-mono); display: block; margin-top: 4px;
+}
+
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ctrl-group label {
+  font-size: 11px; color: var(--muted); font-family: var(--font-mono);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ctrl-group input[type=range] {
+  width: 100%; accent-color: var(--cc); cursor: pointer;
+}
+.ctrl-group select {
+  background: var(--dim); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text); font-family: var(--font-mono); font-size: 12px; padding: 6px 10px; cursor: pointer; width: 100%;
+}
+.gval { font-family: var(--font-mono); font-size: 11px; color: var(--text); }
+
+.global-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.global-btns button {
+  font-family: var(--font-body); font-size: 12px; font-weight: 600;
+  border: none; border-radius: 5px; padding: 10px 16px; cursor: pointer;
+  transition: opacity .15s; width: 100%;
+}
+.global-btns button:hover { opacity: .85; }
 #gbtn-run   { background: var(--cc); color: #fff; }
 #gbtn-step  { background: var(--dim); color: var(--text); border: 1px solid var(--border); }
 #gbtn-reset { background: var(--dim); color: var(--muted); border: 1px solid var(--border); }
 
-/* ── SCENARIOS STACK ── */
+/* ── MAIN CONTENT AREA ── */
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
 .scenarios { display: flex; flex-direction: column; }
 
 /* ── SINGLE SCENARIO BLOCK ── */
@@ -132,52 +167,57 @@ header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono
 </head>
 <body>
 
-<header>
-  <h1>Spatial Cooperation</h1>
-  <span class="sub">// patch model · cellular automaton · NetLogo → browser</span>
-</header>
+<div class="app-layout">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>Spatial Cooperation</h1>
+      <span class="sub">// patch model · cellular automaton</span>
+    </div>
 
-<!-- GLOBAL CONTROLS -->
-<div class="global-bar">
-  <div class="gctrl">
-    <label>Grid</label>
-    <select id="grid-size">
-      <option value="50">50×50</option>
-      <option value="75">75×75</option>
-      <option value="100" selected>100×100</option>
-      <option value="150">150×150</option>
-      <option value="300">300×300</option>
-    </select>
-  </div>
-  <div class="gctrl">
-    <label>Init coop</label>
-    <input type="range" id="sl-init" min="0" max="100" value="50"/>
-    <span class="gval" id="v-init">50%</span>
-  </div>
-  <div class="gctrl">
-    <label>Defection award (Base only)</label>
-    <input type="range" id="sl-defect" min="0" max="3" step="0.05" value="1.5"/>
-    <span class="gval" id="v-defect">1.50</span>
-  </div>
-  <div class="gctrl">
-    <label>Random noise</label>
-    <input type="range" id="sl-noise" min="0" max="25" step="0.5" value="0"/>
-    <span class="gval" id="v-noise">0.0%</span>
-  </div>
-  <div class="gctrl">
-    <label>Speed</label>
-    <input type="range" id="sl-speed" min="1" max="20" value="8"/>
-    <span class="gval" id="v-speed">8</span>
-  </div>
-  <div class="global-btns">
-    <button id="gbtn-run">▶ Run All</button>
-    <button id="gbtn-step">Step All</button>
-    <button id="gbtn-reset">↺ Reset All</button>
-  </div>
+    <div class="ctrl-group">
+      <label>Grid Size</label>
+      <select id="grid-size">
+        <option value="50">50×50</option>
+        <option value="75">75×75</option>
+        <option value="100" selected>100×100</option>
+        <option value="150">150×150</option>
+        <option value="300">300×300</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Init coop <span class="gval" id="v-init">50%</span></label>
+      <input type="range" id="sl-init" min="0" max="100" value="50"/>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Defection Award (Sc. 3) <span class="gval" id="v-defect">1.50</span></label>
+      <input type="range" id="sl-defect" min="0" max="3" step="0.05" value="1.5"/>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Random noise <span class="gval" id="v-noise">0.0%</span></label>
+      <input type="range" id="sl-noise" min="0" max="25" step="0.5" value="0"/>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Speed <span class="gval" id="v-speed">8</span></label>
+      <input type="range" id="sl-speed" min="1" max="20" value="8"/>
+    </div>
+
+    <div class="global-btns">
+      <button id="gbtn-run">▶ Run All</button>
+      <button id="gbtn-step">Step All</button>
+      <button id="gbtn-reset">↺ Reset All</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="main-content">
+    <div class="scenarios" id="scenarios"></div>
+  </main>
 </div>
-
-<!-- SCENARIOS STACK -->
-<div class="scenarios" id="scenarios"></div>
 
 <script>
 // ── SCENARIO DEFS ─────────────────────────────────────────────────────────────
@@ -185,32 +225,26 @@ const SCENARIO_DEFS = [
   {
     key: 'base',
     num: 'Base',
-    title: 'Imitate the Best',
-    desc: 'Each patch plays its current strategy (cooperate or defect) against all 8 Moore neighbors simultaneously. A cooperator earns +1 for each neighbor who also cooperates. A defector earns <em>defection award × (number of cooperating neighbors)</em> — so defection only pays when there are cooperators nearby to exploit. After scoring, every patch looks at its 8 neighbors and <strong>copies the strategy of whichever neighbor (or itself) scored highest that round</strong>. Over time this creates spatial clusters: cooperators survive by forming tight groups where mutual cooperation outscores isolated defectors, but a high defection award can tip the balance and let defectors invade.',
-  },
-  {
-    key: 'cooperate-all',
-    num: 'Scenario 1',
     title: 'Always Cooperate',
-    desc: '<strong>Every patch cooperates unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch cooperates, every cooperator scores 8 (all 8 neighbors cooperate) and the grid immediately turns uniformly <span style="color:#3d7eff">blue (C→C)</span>. This is the theoretical best collective outcome but it is also maximally exploitable: a single defector introduced into this population would score <em>defection award × 8</em> and immediately outcompete everyone around it.',
+    desc: '<strong>Every patch cooperates unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch cooperates, every cooperator scores 8 (all 8 neighbors cooperate) and the grid immediately turns uniformly <span style="color:#3d7eff">blue (C→C)</span>. This is the theoretical best collective outcome but it is also maximally exploitable.',
   },
   {
     key: 'tft',
-    num: 'Scenario 2',
+    num: 'Scenario 1',
     title: 'Unforgiveness',
-    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong>, the patch defects. Adjust <strong>N</strong> using the control slider above to set the tolerance threshold.',
+    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong>, the patch defects. Adjust <strong>N</strong> using the control slider below to set the tolerance threshold.',
   },
   {
     key: 'tft-forgive',
-    num: 'Scenario 3',
+    num: 'Scenario 2',
     title: 'Tit-for-Tat with Forgiveness',
-    desc: '<strong>Mirror what the majority of neighbors did last round — and nothing further back.</strong> Each patch counts how many of its 8 neighbors cooperated in the <em>previous</em> tick. If more than 4 cooperated, the patch cooperates this tick; otherwise it defects. Critically, <strong>history beyond one tick is completely forgotten</strong>: a neighbor who defected last round but cooperates this round is treated as a cooperator. This forgiveness allows cooperation to re-emerge after local defection events, producing oscillating or wave-like spatial dynamics rather than the frozen clusters seen in strict Tit-for-Tat.',
+    desc: '<strong>Mirror what the majority of neighbors did last round — and nothing further back.</strong> Each patch counts how many of its 8 neighbors cooperated in the <em>previous</em> tick. If more than 4 cooperated, the patch cooperates this tick; otherwise it defects. Critically, <strong>history beyond one tick is completely forgotten</strong>: a neighbor who defected last round but cooperates this round is treated as a cooperator. This forgiveness allows cooperation to re-emerge after local defection events.',
   },
   {
-    key: 'defect-all',
-    num: 'Scenario 4',
-    title: 'Always Defect',
-    desc: '<strong>Every patch defects unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch defects and defectors only score points by exploiting cooperators, and there are no cooperators, every patch scores 0. The grid turns uniformly <span style="color:#e03c3c">red (D→D)</span> immediately. This is the Nash equilibrium of the one-shot Prisoner\'s Dilemma — individually rational but collectively disastrous, yielding the worst possible total payoff for the population.',
+    key: 'imitate-best',
+    num: 'Scenario 3',
+    title: 'Imitate the Best',
+    desc: 'Each patch plays its current strategy (cooperate or defect) against all 8 Moore neighbors simultaneously. A cooperator earns +1 for each neighbor who also cooperates. A defector earns <em>defection award × (number of cooperating neighbors)</em> — so defection only pays when there are cooperators nearby to exploit. After scoring, every patch looks at its 8 neighbors and <strong>copies the strategy of whichever neighbor (or itself) scored highest that round</strong>. Over time this creates spatial clusters.',
   },
 ];
 
@@ -242,7 +276,6 @@ function makeSim(key) {
     neverDefected: [],
     tick: 0,
     history: { cc:[], dd:[], cd:[], dc:[] },
-    // DOM refs set after build
     canvas: null, chartCanvas: null,
     tickEl: null,
     barEls: {}, pctEls: {},
@@ -270,7 +303,6 @@ function setupAll() {
   buildNeighborCache();
   const initCoop = parseInt(document.getElementById("sl-init").value) / 100;
   const total = N * N;
-  // shared random init pattern
   const initArr = new Uint8Array(total);
   for (let i = 0; i < total; i++) initArr[i] = Math.random() < initCoop ? 1 : 0;
 
@@ -295,8 +327,8 @@ function setupAll() {
 
 // ── CANVAS SIZING ─────────────────────────────────────────────────────────────
 function canvasSize() {
-  const vw = window.innerWidth;
-  const available = Math.min(vw - 380, 600);
+  const availableWidth = window.innerWidth - 280; // account for sidebar
+  const available = Math.min(availableWidth - 380, 600);
   return Math.max(200, available);
 }
 
@@ -336,10 +368,9 @@ function buildDOM() {
           <span class="sc-title">${def.title}</span>
         </div>
         ${def.key === 'tft' ? `
-        <div class="gctrl" style="margin-top: 2px; margin-bottom: 2px;">
-          <label>Defector Threshold (N):</label>
+        <div class="ctrl-group" style="max-width: 280px; margin: 2px 0;">
+          <label>Defector Threshold (N): <span class="gval" id="v-tft-n">1</span></label>
           <input type="range" id="sl-tft-n" min="1" max="8" step="1" value="1"/>
-          <span class="gval" id="v-tft-n">1</span>
         </div>` : ''}
         <div class="sc-desc">${def.desc}</div>
         <div>
@@ -360,7 +391,6 @@ function buildDOM() {
       </div>`;
     container.appendChild(block);
 
-    // wire DOM refs
     s.canvas      = document.getElementById(`cv-${def.key}`);
     s.chartCanvas = document.getElementById(`chart-${def.key}`);
     s.tickEl      = document.getElementById(`tick-${def.key}`);
@@ -388,30 +418,7 @@ function tickSim(s) {
   const noiseProb = parseFloat(document.getElementById("sl-noise").value) / 100;
 
   switch (s.key) {
-    case 'base': {
-      const defAward = parseFloat(document.getElementById("sl-defect").value);
-      for (let i = 0; i < total; i++) {
-        const nb = neighborCache[i];
-        let coops = 0; for (const j of nb) coops += s.cooperate[j];
-        s.score[i] = s.cooperate[i] ? coops : defAward * coops;
-      }
-      const newC = new Uint8Array(total);
-      for (let i = 0; i < total; i++) {
-        let bScore = s.score[i], bCoop = s.cooperate[i];
-        for (const j of neighborCache[i]) {
-          if (s.score[j] > bScore) { bScore = s.score[j]; bCoop = s.cooperate[j]; }
-        }
-        s.oldCoop[i] = s.cooperate[i]; 
-        let choice = bCoop;
-        if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
-        }
-        newC[i] = choice;
-      }
-      s.cooperate = newC;
-      break;
-    }
-    case 'cooperate-all': {
+    case 'base': { // Always Cooperate
       const newC = new Uint8Array(total);
       for (let i = 0; i < total; i++) { 
         s.oldCoop[i] = s.cooperate[i]; 
@@ -424,20 +431,7 @@ function tickSim(s) {
       s.cooperate = newC;
       break;
     }
-    case 'defect-all': {
-      const newC = new Uint8Array(total);
-      for (let i = 0; i < total; i++) { 
-        s.oldCoop[i] = s.cooperate[i]; 
-        let choice = 0;
-        if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
-        }
-        newC[i] = choice; 
-      }
-      s.cooperate = newC;
-      break;
-    }
-    case 'tft': {
+    case 'tft': { // Unforgiveness
       const newC = new Uint8Array(total);
       const thresholdNEl = document.getElementById("sl-tft-n");
       const thresholdN = thresholdNEl ? parseInt(thresholdNEl.value) : 1;
@@ -463,7 +457,7 @@ function tickSim(s) {
       s.cooperate = newC;
       break;
     }
-    case 'tft-forgive': {
+    case 'tft-forgive': { // Tit-for-Tat with Forgiveness
       const newC = new Uint8Array(total);
       const snap = s.cooperate.slice();
       for (let i = 0; i < total; i++) {
@@ -477,6 +471,29 @@ function tickSim(s) {
         newC[i] = choice;
       }
       s.prevCoop = snap; s.cooperate = newC;
+      break;
+    }
+    case 'imitate-best': { // Imitate the Best
+      const defAward = parseFloat(document.getElementById("sl-defect").value);
+      for (let i = 0; i < total; i++) {
+        const nb = neighborCache[i];
+        let coops = 0; for (const j of nb) coops += s.cooperate[j];
+        s.score[i] = s.cooperate[i] ? coops : defAward * coops;
+      }
+      const newC = new Uint8Array(total);
+      for (let i = 0; i < total; i++) {
+        let bScore = s.score[i], bCoop = s.cooperate[i];
+        for (const j of neighborCache[i]) {
+          if (s.score[j] > bScore) { bScore = s.score[j]; bCoop = s.cooperate[j]; }
+        }
+        s.oldCoop[i] = s.cooperate[i]; 
+        let choice = bCoop;
+        if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        newC[i] = choice;
+      }
+      s.cooperate = newC;
       break;
     }
   }
@@ -548,7 +565,6 @@ function drawChart(s) {
   const cx = c.getContext("2d");
   cx.scale(devicePixelRatio, devicePixelRatio);
 
-  // background
   cx.fillStyle = "#0f0f18";
   cx.fillRect(0, 0, W, H);
 
@@ -565,13 +581,11 @@ function drawChart(s) {
   ];
   const maxCount = Math.max(...bars.map(b => b.count), 1);
 
-  // title
   cx.fillStyle = "#8890aa";
   cx.font = "10px JetBrains Mono,monospace";
   cx.textAlign = "center";
   cx.fillText("Cooperation/Defection Frequency", W / 2, 16);
 
-  // y gridlines + labels
   cx.font = "9px JetBrains Mono,monospace";
   cx.textAlign = "right";
   for (let i = 0; i <= 4; i++) {
@@ -585,7 +599,6 @@ function drawChart(s) {
     cx.fillText(lbl, PAD.left - 5, y + 3);
   }
 
-  // y-axis title
   cx.save();
   cx.translate(11, PAD.top + ph / 2);
   cx.rotate(-Math.PI / 2);
@@ -594,29 +607,24 @@ function drawChart(s) {
   cx.fillText("Frequency (#)", 0, 0);
   cx.restore();
 
-  // bars
   const groupW = pw / 4;
   const barW   = groupW * 0.62;
   bars.forEach((b, i) => {
     const barH = b.count > 0 ? Math.max((b.count / maxCount) * ph, 1) : 0;
     const x = PAD.left + groupW * i + (groupW - barW) / 2;
     const y = PAD.top + ph - barH;
-    // main fill
     cx.fillStyle = b.color;
     cx.fillRect(x, y, barW, barH);
-    // highlight on top
     if (barH > 3) {
       cx.fillStyle = "rgba(255,255,255,0.15)";
       cx.fillRect(x, y, barW, 2);
     }
-    // x-axis label in bar's color
     cx.fillStyle = b.color;
     cx.font = "bold 10px JetBrains Mono,monospace";
     cx.textAlign = "center";
     cx.fillText(b.label, x + barW / 2, PAD.top + ph + 16);
   });
 
-  // x-axis baseline
   cx.strokeStyle = "#3a3a52"; cx.lineWidth = 1;
   cx.beginPath();
   cx.moveTo(PAD.left, PAD.top + ph);
@@ -650,7 +658,7 @@ function startSim(){
   rafId=requestAnimationFrame(loop);
 }
 
-// ── GLOBAL CONTROLS ───────────────────────────────────────────────────────────
+// ── GLOBAL CONTROLS LISTENERS ─────────────────────────────────────────────────
 document.getElementById("sl-init").addEventListener("input",e=>{
   document.getElementById("v-init").textContent=e.target.value+"%";
 });
