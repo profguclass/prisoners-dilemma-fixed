@@ -293,7 +293,6 @@ function makeSim(key) {
     cooperate:     new Uint8Array(0),
     oldCoop:       new Uint8Array(0),
     score:         new Float32Array(0),
-    prevCoop:      new Uint8Array(0),
     neverDefected: [],
     payoffsArr:    new Float32Array(0),
     tick: 0,
@@ -375,7 +374,6 @@ function setupAll() {
     s.cooperate     = initArr.slice();
     s.oldCoop       = initArr.slice();
     s.score         = new Float32Array(total);
-    s.prevCoop      = initArr.slice();
     s.neverDefected = [];
     s.payoffsArr    = new Float32Array(total);
 
@@ -407,12 +405,14 @@ function resizeAllCanvases() {
   SCENARIO_DEFS.forEach(def => {
     const s = sims[def.key];
     if (!s.canvas) return;
-    s.canvas.width  = N;
-    s.canvas.height = N;
+    if (s.canvas.width !== N || s.canvas.height !== N) {
+      s.canvas.width  = N;
+      s.canvas.height = N;
+      s.imgData = s.canvas.getContext("2d").createImageData(N, N);
+      s.pixels  = s.imgData.data;
+    }
     s.canvas.style.width  = sz + "px";
     s.canvas.style.height = sz + "px";
-    s.imgData = s.canvas.getContext("2d").createImageData(N, N);
-    s.pixels  = s.imgData.data;
 
     // Rescale charts cleanly on window resize
     [s.barChartCanvas, s.lineChartCanvas].forEach(c => {
@@ -424,6 +424,9 @@ function resizeAllCanvases() {
       c.style.width  = W + 'px';
       c.style.height = H + 'px';
     });
+
+    if (s.pixels) renderSim(s);
+    drawCharts(s);
   });
 }
 
@@ -566,16 +569,15 @@ function tickSim(s) {
       const newC = new Uint8Array(total);
       const thresholdNEl = document.getElementById("sl-tft-forgive-n");
       const thresholdN = thresholdNEl ? parseInt(thresholdNEl.value) : 4;
-      const snap = s.cooperate.slice();
 
       for (let i = 0; i < total; i++) {
         const nb = neighborCache[i];
-        let prevDefectors = 0; 
+        let prevDefectors = 0;
         for (const j of nb) {
-          if (!s.prevCoop[j]) prevDefectors++;
+          if (!s.cooperate[j]) prevDefectors++;
         }
 
-        s.oldCoop[i] = s.cooperate[i]; 
+        s.oldCoop[i] = s.cooperate[i];
         let choice = (prevDefectors > thresholdN) ? 0 : 1;
 
         if (noiseProb > 0 && Math.random() < noiseProb) choice = Math.random() < 0.5 ? 1 : 0;
@@ -583,7 +585,6 @@ function tickSim(s) {
 
         newC[i] = choice;
       }
-      s.prevCoop = snap; 
       s.cooperate = newC;
       break;
     }
