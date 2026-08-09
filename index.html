@@ -176,7 +176,7 @@ header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono
   </div>
 </div>
 
-<!-- SCENARIO BLOCKS -->
+<!-- SCENARIOS STACK -->
 <div class="scenarios" id="scenarios"></div>
 
 <script>
@@ -198,7 +198,7 @@ const SCENARIO_DEFS = [
     key: 'tft',
     num: 'Scenario 2',
     title: 'Unforgiveness',
-    desc: '<strong>Cooperate with a neighbor unless that neighbor has ever defected — even once.</strong> Each patch maintains a permanent blacklist: the first time neighbor <em>j</em> defects, it is added to the blacklist and the patch defects against <em>j</em> for all future rounds. There is no forgiveness. Because the rule checks <em>all 8</em> neighbors simultaneously, a patch surrounded by even one prior defector will itself defect, potentially cascading through the grid. In practice the population quickly partitions into permanent cooperator islands (where no neighbor has ever defected) surrounded by permanent defection zones.',
+    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong>, the patch defects. Adjust <strong>N</strong> using the control slider above to set the tolerance threshold.',
   },
   {
     key: 'tft-forgive',
@@ -335,6 +335,12 @@ function buildDOM() {
           <span class="sc-num">${def.num}</span>
           <span class="sc-title">${def.title}</span>
         </div>
+        ${def.key === 'tft' ? `
+        <div class="gctrl" style="margin-top: 2px; margin-bottom: 2px;">
+          <label>Defector Threshold (N):</label>
+          <input type="range" id="sl-tft-n" min="1" max="8" step="1" value="1"/>
+          <span class="gval" id="v-tft-n">1</span>
+        </div>` : ''}
         <div class="sc-desc">${def.desc}</div>
         <div>
           <div class="sc-tick" id="tick-${def.key}">0 <span>ticks</span></div>
@@ -364,6 +370,15 @@ function buildDOM() {
       s.barEls[k] = document.getElementById(`bar-${def.key}-${k}`);
       s.pctEls[k] = document.getElementById(`pct-${def.key}-${k}`);
     });
+
+    if (def.key === 'tft') {
+      const slN = document.getElementById("sl-tft-n");
+      if (slN) {
+        slN.addEventListener("input", e => {
+          document.getElementById("v-tft-n").textContent = e.target.value;
+        });
+      }
+    }
   });
 }
 
@@ -424,12 +439,22 @@ function tickSim(s) {
     }
     case 'tft': {
       const newC = new Uint8Array(total);
+      const thresholdNEl = document.getElementById("sl-tft-n");
+      const thresholdN = thresholdNEl ? parseInt(thresholdNEl.value) : 1;
+
       for (let i = 0; i < total; i++) {
-        for (const j of neighborCache[i]) if (!s.cooperate[j]) s.neverDefected[i].delete(j);
-        let allClean = true;
-        for (const j of neighborCache[i]) if (!s.neverDefected[i].has(j)) { allClean = false; break; }
+        for (const j of neighborCache[i]) {
+          if (!s.cooperate[j]) s.neverDefected[i].delete(j);
+        }
+        
+        let priorDefectorCount = 0;
+        for (const j of neighborCache[i]) {
+          if (!s.neverDefected[i].has(j)) priorDefectorCount++;
+        }
+
         s.oldCoop[i] = s.cooperate[i]; 
-        let choice = allClean ? 1 : 0;
+        let choice = (priorDefectorCount > thresholdN) ? 0 : 1;
+
         if (noiseProb > 0 && Math.random() < noiseProb) {
           choice = Math.random() < 0.5 ? 1 : 0;
         }
