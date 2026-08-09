@@ -144,12 +144,21 @@ body {
 }
 .sc-desc strong { color: var(--text); font-weight: 500; }
 
-/* tick counter */
+/* metrics display */
+.sc-metrics {
+  display: flex; gap: 24px; align-items: baseline;
+}
 .sc-tick {
-  font-family: var(--font-mono); font-size: 22px; font-weight: 700;
+  font-family: var(--font-mono); font-size: 20px; font-weight: 700;
   color: var(--cc); line-height: 1;
 }
 .sc-tick span { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+.sc-payoff-val {
+  font-family: var(--font-mono); font-size: 20px; font-weight: 700;
+  color: var(--cd); line-height: 1;
+}
+.sc-payoff-val span { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
 
 /* freq bars */
 .freq-bars { display: flex; flex-direction: column; gap: 6px; }
@@ -160,9 +169,10 @@ body {
 .freq-fill  { height: 100%; border-radius: 2px; transition: width .25s; }
 .freq-pct   { font-family: var(--font-mono); font-size: 10px; color: var(--muted); width: 34px; text-align: right; }
 
-/* mini chart */
-.sc-chart-wrap { flex: 1; min-height: 380px; position: relative; }
-.sc-chart-wrap canvas { display: block; width: 100% !important; height: 380px !important; }
+/* charts container */
+.sc-charts-row { display: flex; gap: 14px; width: 100%; flex-wrap: wrap; }
+.sc-chart-wrap { flex: 1; min-width: 200px; position: relative; }
+.sc-chart-wrap canvas { display: block; width: 100% !important; height: 180px !important; }
 </style>
 </head>
 <body>
@@ -192,7 +202,7 @@ body {
     </div>
 
     <div class="ctrl-group">
-      <label>Defection Award (Sc. 3) <span class="gval" id="v-defect">1.50</span></label>
+      <label>Defection Award (b) <span class="gval" id="v-defect">1.50</span></label>
       <input type="range" id="sl-defect" min="0" max="3" step="0.05" value="1.5"/>
     </div>
 
@@ -231,25 +241,25 @@ const SCENARIO_DEFS = [
     key: 'base',
     num: 'Base',
     title: 'Always Cooperate',
-    desc: '<strong>Every patch cooperates unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch cooperates, every cooperator scores 8 (all 8 neighbors cooperate) and the grid immediately turns uniformly <span style="color:#3d7eff">blue (C→C)</span>. This is the theoretical best collective outcome but it is also maximally exploitable.',
+    desc: '<strong>Every patch cooperates unconditionally, every round, forever.</strong> No neighbor history is consulted and no score comparison is made — the decision is hardwired. Because every patch cooperates, every cooperator scores 8 (all 8 neighbors cooperate) and the grid immediately turns uniformly <span style="color:#3d7eff">blue (C→C)</span>.',
   },
   {
     key: 'tft',
     num: 'Scenario 1',
     title: 'Unforgiveness',
-    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong> (1 to 7), the patch defects. Adjust <strong>N</strong> using the control slider below to set the tolerance threshold.',
+    desc: '<strong>Cooperate with neighbors unless surrounded by more than N prior defectors (who have defected at least once).</strong> Each patch maintains a permanent blacklist of prior defectors. If the count of blacklisted neighbors exceeds <strong>N</strong> (1 to 7), the patch defects.',
   },
   {
     key: 'tft-forgive',
     num: 'Scenario 2',
     title: 'Tit-for-Tat with Forgiveness',
-    desc: '<strong>Cooperate with neighbors unless surrounded by more than N defectors from the previous round.</strong> Each patch counts how many of its 8 neighbors defected in the <em>previous</em> tick. If the count exceeds <strong>N</strong> (1 to 7), the patch defects; otherwise it cooperates. History beyond one tick is completely forgotten, allowing cooperation to re-emerge after local defection events.',
+    desc: '<strong>Cooperate with neighbors unless surrounded by more than N defectors from the previous round.</strong> Each patch counts how many of its 8 neighbors defected in the <em>previous</em> tick. If the count exceeds <strong>N</strong> (1 to 7), the patch defects; otherwise it cooperates.',
   },
   {
     key: 'imitate-best',
     num: 'Scenario 3',
     title: 'Imitate the Best',
-    desc: 'Each patch plays its current strategy (cooperate or defect) against all 8 Moore neighbors simultaneously. A cooperator earns +1 for each neighbor who also cooperates. A defector earns <em>defection award × (number of cooperating neighbors)</em> — so defection only pays when there are cooperators nearby to exploit. After scoring, every patch looks at its 8 neighbors and <strong>copies the strategy of whichever neighbor (or itself) scored highest that round</strong>. Over time this creates spatial clusters.',
+    desc: 'Each patch plays its current strategy against all 8 Moore neighbors simultaneously. A cooperator earns +1 for each cooperating neighbor, while a defector earns <em>defection award × (number of cooperating neighbors)</em>. Every patch copies the strategy of whichever neighbor (or itself) scored highest that round.',
   },
 ];
 
@@ -269,7 +279,7 @@ let frameAcc = 0;
 let lastTime = null;
 
 // ── PER-SCENARIO STATE ────────────────────────────────────────────────────────
-const sims = {};   // keyed by scenario key
+const sims = {};
 
 function makeSim(key) {
   return {
@@ -280,9 +290,11 @@ function makeSim(key) {
     prevCoop:      new Uint8Array(0),
     neverDefected: [],
     tick: 0,
-    history: { cc:[], dd:[], cd:[], dc:[] },
-    canvas: null, chartCanvas: null,
-    tickEl: null,
+    history: { cc:[], dd:[], cd:[], dc:[], payoff:[] },
+    canvas: null,
+    barChartCanvas: null,
+    lineChartCanvas: null,
+    tickEl: null, payoffEl: null,
     barEls: {}, pctEls: {},
   };
 }
@@ -303,6 +315,27 @@ function buildNeighborCache() {
     }
 }
 
+// ── AVERAGE PAYOFF CALCULATION ────────────────────────────────────────────────
+function calcAveragePayoff(s) {
+  const total = N * N;
+  const defAward = parseFloat(document.getElementById("sl-defect").value);
+  let totalPayoff = 0;
+
+  for (let i = 0; i < total; i++) {
+    const nb = neighborCache[i];
+    let coops = 0;
+    for (let k = 0; k < nb.length; k++) {
+      if (s.cooperate[nb[k]]) coops++;
+    }
+    if (s.cooperate[i]) {
+      totalPayoff += coops;
+    } else {
+      totalPayoff += defAward * coops;
+    }
+  }
+  return totalPayoff / total;
+}
+
 // ── SETUP ALL ─────────────────────────────────────────────────────────────────
 function setupAll() {
   buildNeighborCache();
@@ -321,18 +354,20 @@ function setupAll() {
     for (let i = 0; i < total; i++)
       s.neverDefected[i] = new Set(neighborCache[i]);
     s.tick = 0;
-    s.history = { cc:[], dd:[], cd:[], dc:[] };
+    s.history = { cc:[], dd:[], cd:[], dc:[], payoff:[] };
     s.tickEl.textContent = 0;
-    clearChart(s);
+    
     renderSim(s);
     updateFreq(s);
-    drawChart(s);
+    pushHistory(s);
+    clearCharts(s);
+    drawCharts(s);
   });
 }
 
 // ── CANVAS SIZING ─────────────────────────────────────────────────────────────
 function canvasSize() {
-  const availableWidth = window.innerWidth - 280; // account for sidebar
+  const availableWidth = window.innerWidth - 280;
   const available = Math.min(availableWidth - 380, 600);
   return Math.max(200, available);
 }
@@ -383,8 +418,9 @@ function buildDOM() {
           <input type="range" id="sl-tft-forgive-n" min="1" max="7" step="1" value="4"/>
         </div>` : ''}
         <div class="sc-desc">${def.desc}</div>
-        <div>
+        <div class="sc-metrics">
           <div class="sc-tick" id="tick-${def.key}">0 <span>ticks</span></div>
+          <div class="sc-payoff-val" id="payoff-${def.key}">0.00 <span>avg payoff</span></div>
         </div>
         <div class="freq-bars">
           ${['cc','dd','cd','dc'].map(k => `
@@ -395,17 +431,25 @@ function buildDOM() {
             <span class="freq-pct" id="pct-${def.key}-${k}">0%</span>
           </div>`).join('')}
         </div>
-        <div class="sc-chart-wrap">
-          <canvas id="chart-${def.key}" height="160"></canvas>
+        <div class="sc-charts-row">
+          <div class="sc-chart-wrap">
+            <canvas id="chart-bar-${def.key}"></canvas>
+          </div>
+          <div class="sc-chart-wrap">
+            <canvas id="chart-line-${def.key}"></canvas>
+          </div>
         </div>
       </div>`;
     container.appendChild(block);
 
-    s.canvas      = document.getElementById(`cv-${def.key}`);
-    s.chartCanvas = document.getElementById(`chart-${def.key}`);
-    s.tickEl      = document.getElementById(`tick-${def.key}`);
-    s.imgData     = s.canvas.getContext("2d").createImageData(N, N);
-    s.pixels      = s.imgData.data;
+    s.canvas          = document.getElementById(`cv-${def.key}`);
+    s.barChartCanvas  = document.getElementById(`chart-bar-${def.key}`);
+    s.lineChartCanvas = document.getElementById(`chart-line-${def.key}`);
+    s.tickEl          = document.getElementById(`tick-${def.key}`);
+    s.payoffEl        = document.getElementById(`payoff-${def.key}`);
+    s.imgData         = s.canvas.getContext("2d").createImageData(N, N);
+    s.pixels          = s.imgData.data;
+
     ['cc','dd','cd','dc'].forEach(k => {
       s.barEls[k] = document.getElementById(`bar-${def.key}-${k}`);
       s.pctEls[k] = document.getElementById(`pct-${def.key}-${k}`);
@@ -437,27 +481,19 @@ function tickSim(s) {
   const invasionProb = parseFloat(document.getElementById("sl-invasion").value) / 100;
 
   switch (s.key) {
-    case 'base': { // Always Cooperate
+    case 'base': {
       const newC = new Uint8Array(total);
       for (let i = 0; i < total; i++) { 
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = 1;
-
-        // 1. Random noise (random mutation)
-        if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
-        }
-        // 2. Defector's invasion (replaces player with "Always Defect")
-        if (invasionProb > 0 && Math.random() < invasionProb) {
-          choice = 0;
-        }
-
+        if (noiseProb > 0 && Math.random() < noiseProb) choice = Math.random() < 0.5 ? 1 : 0;
+        if (invasionProb > 0 && Math.random() < invasionProb) choice = 0;
         newC[i] = choice; 
       }
       s.cooperate = newC;
       break;
     }
-    case 'tft': { // Unforgiveness
+    case 'tft': {
       const newC = new Uint8Array(total);
       const thresholdNEl = document.getElementById("sl-tft-n");
       const thresholdN = thresholdNEl ? parseInt(thresholdNEl.value) : 1;
@@ -475,21 +511,15 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = (priorDefectorCount > thresholdN) ? 0 : 1;
 
-        // 1. Random noise (random mutation)
-        if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
-        }
-        // 2. Defector's invasion (replaces player with "Always Defect")
-        if (invasionProb > 0 && Math.random() < invasionProb) {
-          choice = 0;
-        }
+        if (noiseProb > 0 && Math.random() < noiseProb) choice = Math.random() < 0.5 ? 1 : 0;
+        if (invasionProb > 0 && Math.random() < invasionProb) choice = 0;
 
         newC[i] = choice;
       }
       s.cooperate = newC;
       break;
     }
-    case 'tft-forgive': { // Tit-for-Tat with Forgiveness
+    case 'tft-forgive': {
       const newC = new Uint8Array(total);
       const thresholdNEl = document.getElementById("sl-tft-forgive-n");
       const thresholdN = thresholdNEl ? parseInt(thresholdNEl.value) : 4;
@@ -505,14 +535,8 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = (prevDefectors > thresholdN) ? 0 : 1;
 
-        // 1. Random noise (random mutation)
-        if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
-        }
-        // 2. Defector's invasion (replaces player with "Always Defect")
-        if (invasionProb > 0 && Math.random() < invasionProb) {
-          choice = 0;
-        }
+        if (noiseProb > 0 && Math.random() < noiseProb) choice = Math.random() < 0.5 ? 1 : 0;
+        if (invasionProb > 0 && Math.random() < invasionProb) choice = 0;
 
         newC[i] = choice;
       }
@@ -520,7 +544,7 @@ function tickSim(s) {
       s.cooperate = newC;
       break;
     }
-    case 'imitate-best': { // Imitate the Best
+    case 'imitate-best': {
       const defAward = parseFloat(document.getElementById("sl-defect").value);
       for (let i = 0; i < total; i++) {
         const nb = neighborCache[i];
@@ -536,14 +560,8 @@ function tickSim(s) {
         s.oldCoop[i] = s.cooperate[i]; 
         let choice = bCoop;
 
-        // 1. Random noise (random mutation)
-        if (noiseProb > 0 && Math.random() < noiseProb) {
-          choice = Math.random() < 0.5 ? 1 : 0;
-        }
-        // 2. Defector's invasion (replaces player with "Always Defect")
-        if (invasionProb > 0 && Math.random() < invasionProb) {
-          choice = 0;
-        }
+        if (noiseProb > 0 && Math.random() < noiseProb) choice = Math.random() < 0.5 ? 1 : 0;
+        if (invasionProb > 0 && Math.random() < invasionProb) choice = 0;
 
         newC[i] = choice;
       }
@@ -556,7 +574,7 @@ function tickSim(s) {
   renderSim(s);
   updateFreq(s);
   pushHistory(s);
-  drawChart(s);
+  drawCharts(s);
 }
 
 // ── RENDER ────────────────────────────────────────────────────────────────────
@@ -570,7 +588,7 @@ function renderSim(s) {
   s.canvas.getContext("2d").putImageData(s.imgData, 0, 0);
 }
 
-// ── FREQUENCY ─────────────────────────────────────────────────────────────────
+// ── FREQUENCY & HISTORY ──────────────────────────────────────────────────────
 function countStates(s) {
   let cc=0,dd=0,cd=0,dc=0;
   for (let i=0;i<N*N;i++) {
@@ -579,6 +597,7 @@ function countStates(s) {
   }
   return {cc,dd,cd,dc,total:N*N};
 }
+
 function updateFreq(s) {
   const {cc,dd,cd,dc,total}=countStates(s);
   for(const [k,v] of [['cc',cc],['dd',dd],['cd',cd],['dc',dc]]){
@@ -586,32 +605,51 @@ function updateFreq(s) {
     s.barEls[k].style.width=p+'%'; s.pctEls[k].textContent=p+'%';
   }
 }
+
 function pushHistory(s) {
   const {cc,dd,cd,dc,total}=countStates(s);
+  const avgP = calcAveragePayoff(s);
+
+  s.payoffEl.innerHTML = `${avgP.toFixed(2)} <span>avg payoff</span>`;
+
   s.history.cc.push(cc/total); s.history.dd.push(dd/total);
   s.history.cd.push(cd/total); s.history.dc.push(dc/total);
-  if(s.history.cc.length>300){
-    s.history.cc.shift();s.history.dd.shift();s.history.cd.shift();s.history.dc.shift();
+  s.history.payoff.push(avgP);
+
+  if(s.history.payoff.length > 300){
+    s.history.cc.shift(); s.history.dd.shift();
+    s.history.cd.shift(); s.history.dc.shift();
+    s.history.payoff.shift();
   }
 }
 
-// ── CHART: NetLogo-style histogram ───────────────────────────────────────────
-function clearChart(s) {
-  const c = s.chartCanvas;
-  const W = c.parentElement.clientWidth || 200;
-  const H = 380;
-  c.width  = Math.round(W * devicePixelRatio);
-  c.height = Math.round(H * devicePixelRatio);
-  c.style.width  = W + 'px';
-  c.style.height = H + 'px';
-  const cx = c.getContext("2d");
-  cx.scale(devicePixelRatio, devicePixelRatio);
-  cx.clearRect(0, 0, W, H);
+// ── CHARTS ───────────────────────────────────────────────────────────────────
+function clearCharts(s) {
+  [s.barChartCanvas, s.lineChartCanvas].forEach(c => {
+    if (!c) return;
+    const W = c.parentElement.clientWidth || 200;
+    const H = 180;
+    c.width  = Math.round(W * devicePixelRatio);
+    c.height = Math.round(H * devicePixelRatio);
+    c.style.width  = W + 'px';
+    c.style.height = H + 'px';
+    const cx = c.getContext("2d");
+    cx.scale(devicePixelRatio, devicePixelRatio);
+    cx.clearRect(0, 0, W, H);
+  });
 }
-function drawChart(s) {
-  const c = s.chartCanvas;
+
+function drawCharts(s) {
+  drawBarChart(s);
+  drawLineChart(s);
+}
+
+// 1. Static/Live Bar Histogram
+function drawBarChart(s) {
+  const c = s.barChartCanvas;
+  if (!c) return;
   const W = c.parentElement.clientWidth || 200;
-  const H = 380;
+  const H = 180;
   c.width  = Math.round(W * devicePixelRatio);
   c.height = Math.round(H * devicePixelRatio);
   c.style.width  = W + 'px';
@@ -622,7 +660,7 @@ function drawChart(s) {
   cx.fillStyle = "#0f0f18";
   cx.fillRect(0, 0, W, H);
 
-  const PAD = { top:28, right:16, bottom:36, left:46 };
+  const PAD = { top: 25, right: 12, bottom: 25, left: 35 };
   const pw = W - PAD.left - PAD.right;
   const ph = H - PAD.top  - PAD.bottom;
 
@@ -636,30 +674,22 @@ function drawChart(s) {
   const maxCount = Math.max(...bars.map(b => b.count), 1);
 
   cx.fillStyle = "#8890aa";
-  cx.font = "10px JetBrains Mono,monospace";
+  cx.font = "10px JetBrains Mono, monospace";
   cx.textAlign = "center";
-  cx.fillText("Cooperation/Defection Frequency", W / 2, 16);
+  cx.fillText("State Frequency Histogram", W / 2, 14);
 
-  cx.font = "9px JetBrains Mono,monospace";
+  cx.font = "9px JetBrains Mono, monospace";
   cx.textAlign = "right";
   for (let i = 0; i <= 4; i++) {
     const v = Math.round((i / 4) * maxCount);
     const y = PAD.top + ph - (i / 4) * ph;
-    cx.strokeStyle = i === 0 ? "#3a3a52" : "#22223a";
+    cx.strokeStyle = i === 0 ? "#3a3a52" : "#1e1e2e";
     cx.lineWidth = 1;
     cx.beginPath(); cx.moveTo(PAD.left, y); cx.lineTo(PAD.left + pw, y); cx.stroke();
     const lbl = v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v);
     cx.fillStyle = "#5a5f7a";
-    cx.fillText(lbl, PAD.left - 5, y + 3);
+    cx.fillText(lbl, PAD.left - 4, y + 3);
   }
-
-  cx.save();
-  cx.translate(11, PAD.top + ph / 2);
-  cx.rotate(-Math.PI / 2);
-  cx.textAlign = "center"; cx.fillStyle = "#5a5f7a";
-  cx.font = "9px JetBrains Mono,monospace";
-  cx.fillText("Frequency (#)", 0, 0);
-  cx.restore();
 
   const groupW = pw / 4;
   const barW   = groupW * 0.62;
@@ -674,12 +704,100 @@ function drawChart(s) {
       cx.fillRect(x, y, barW, 2);
     }
     cx.fillStyle = b.color;
-    cx.font = "bold 10px JetBrains Mono,monospace";
+    cx.font = "bold 10px JetBrains Mono, monospace";
     cx.textAlign = "center";
-    cx.fillText(b.label, x + barW / 2, PAD.top + ph + 16);
+    cx.fillText(b.label, x + barW / 2, PAD.top + ph + 15);
   });
 
   cx.strokeStyle = "#3a3a52"; cx.lineWidth = 1;
+  cx.beginPath();
+  cx.moveTo(PAD.left, PAD.top + ph);
+  cx.lineTo(PAD.left + pw, PAD.top + ph);
+  cx.stroke();
+}
+
+// 2. Average Payoff Time Series
+function drawLineChart(s) {
+  const c = s.lineChartCanvas;
+  if (!c) return;
+  const W = c.parentElement.clientWidth || 200;
+  const H = 180;
+  c.width  = Math.round(W * devicePixelRatio);
+  c.height = Math.round(H * devicePixelRatio);
+  c.style.width  = W + 'px';
+  c.style.height = H + 'px';
+  const cx = c.getContext("2d");
+  cx.scale(devicePixelRatio, devicePixelRatio);
+
+  cx.fillStyle = "#0f0f18";
+  cx.fillRect(0, 0, W, H);
+
+  const PAD = { top: 25, right: 12, bottom: 25, left: 35 };
+  const pw = W - PAD.left - PAD.right;
+  const ph = H - PAD.top  - PAD.bottom;
+
+  const data = s.history.payoff;
+  if (!data || data.length === 0) return;
+
+  const defAward = parseFloat(document.getElementById("sl-defect").value);
+  const maxPossible = Math.max(8 * defAward, 8);
+  const maxY = Math.max(maxPossible, ...data);
+
+  cx.fillStyle = "#8890aa";
+  cx.font = "10px JetBrains Mono, monospace";
+  cx.textAlign = "center";
+  cx.fillText("Avg Payoff Over Time", W / 2, 14);
+
+  cx.font = "9px JetBrains Mono, monospace";
+  cx.textAlign = "right";
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const val = (maxY * (i / steps)).toFixed(1);
+    const y = PAD.top + ph - (i / steps) * ph;
+    cx.strokeStyle = i === 0 ? "#3a3a52" : "#1e1e2e";
+    cx.lineWidth = 1;
+    cx.beginPath(); 
+    cx.moveTo(PAD.left, y); 
+    cx.lineTo(PAD.left + pw, y); 
+    cx.stroke();
+
+    cx.fillStyle = "#5a5f7a";
+    cx.fillText(val, PAD.left - 4, y + 3);
+  }
+
+  if (data.length > 1) {
+    cx.beginPath();
+    for (let i = 0; i < data.length; i++) {
+      const x = PAD.left + (i / (data.length - 1)) * pw;
+      const y = PAD.top + ph - (data[i] / maxY) * ph;
+      if (i === 0) cx.moveTo(x, y);
+      else cx.lineTo(x, y);
+    }
+    cx.strokeStyle = "#40c264";
+    cx.lineWidth = 2;
+    cx.stroke();
+
+    const lastX = PAD.left + pw;
+    const firstX = PAD.left;
+    cx.lineTo(lastX, PAD.top + ph);
+    cx.lineTo(firstX, PAD.top + ph);
+    cx.closePath();
+    const grad = cx.createLinearGradient(0, PAD.top, 0, PAD.top + ph);
+    grad.addColorStop(0, "rgba(64, 194, 100, 0.25)");
+    grad.addColorStop(1, "rgba(64, 194, 100, 0.0)");
+    cx.fillStyle = grad;
+    cx.fill();
+
+    const currentVal = data[data.length - 1];
+    const lastY = PAD.top + ph - (currentVal / maxY) * ph;
+    cx.fillStyle = "#40c264";
+    cx.beginPath();
+    cx.arc(lastX, lastY, 3.5, 0, Math.PI * 2);
+    cx.fill();
+  }
+
+  cx.strokeStyle = "#3a3a52"; 
+  cx.lineWidth = 1;
   cx.beginPath();
   cx.moveTo(PAD.left, PAD.top + ph);
   cx.lineTo(PAD.left + pw, PAD.top + ph);
