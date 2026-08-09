@@ -146,7 +146,7 @@ body {
 
 /* metrics display */
 .sc-metrics {
-  display: flex; gap: 24px; align-items: baseline;
+  display: flex; gap: 24px; align-items: baseline; flex-wrap: wrap;
 }
 .sc-tick {
   font-family: var(--font-mono); font-size: 20px; font-weight: 700;
@@ -159,6 +159,12 @@ body {
   color: var(--cd); line-height: 1;
 }
 .sc-payoff-val span { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+.sc-gini-val {
+  font-family: var(--font-mono); font-size: 20px; font-weight: 700;
+  color: var(--dc); line-height: 1;
+}
+.sc-gini-val span { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
 
 /* freq bars */
 .freq-bars { display: flex; flex-direction: column; gap: 6px; }
@@ -289,12 +295,13 @@ function makeSim(key) {
     score:         new Float32Array(0),
     prevCoop:      new Uint8Array(0),
     neverDefected: [],
+    payoffsArr:    new Float32Array(0),
     tick: 0,
-    history: { cc:[], dd:[], cd:[], dc:[], payoff:[] },
+    history: { cc:[], dd:[], cd:[], dc:[], payoff:[], gini:[] },
     canvas: null,
     barChartCanvas: null,
     lineChartCanvas: null,
-    tickEl: null, payoffEl: null,
+    tickEl: null, payoffEl: null, giniEl: null,
     barEls: {}, pctEls: {},
   };
 }
@@ -315,10 +322,15 @@ function buildNeighborCache() {
     }
 }
 
-// ── AVERAGE PAYOFF CALCULATION ────────────────────────────────────────────────
-function calcAveragePayoff(s) {
+// ── PAYOFF & GINI CALCULATION ─────────────────────────────────────────────────
+function calcMetrics(s) {
   const total = N * N;
   const defAward = parseFloat(document.getElementById("sl-defect").value);
+
+  if (!s.payoffsArr || s.payoffsArr.length !== total) {
+    s.payoffsArr = new Float32Array(total);
+  }
+  const payoffs = s.payoffsArr;
   let totalPayoff = 0;
 
   for (let i = 0; i < total; i++) {
@@ -327,13 +339,24 @@ function calcAveragePayoff(s) {
     for (let k = 0; k < nb.length; k++) {
       if (s.cooperate[nb[k]]) coops++;
     }
-    if (s.cooperate[i]) {
-      totalPayoff += coops;
-    } else {
-      totalPayoff += defAward * coops;
-    }
+    const p = s.cooperate[i] ? coops : defAward * coops;
+    payoffs[i] = p;
+    totalPayoff += p;
   }
-  return totalPayoff / total;
+
+  const avgPayoff = totalPayoff / total;
+
+  let gini = 0;
+  if (totalPayoff > 0) {
+    payoffs.sort();
+    let weightedSum = 0;
+    for (let i = 0; i < total; i++) {
+      weightedSum += (i + 1) * payoffs[i];
+    }
+    gini = (2 * weightedSum) / (total * totalPayoff) - (total + 1) / total;
+  }
+
+  return { avgPayoff, gini: Math.max(0, gini) };
 }
 
 // ── SETUP ALL ─────────────────────────────────────────────────────────────────
@@ -351,10 +374,11 @@ function setupAll() {
     s.score         = new Float32Array(total);
     s.prevCoop      = initArr.slice();
     s.neverDefected = [];
+    s.payoffsArr    = new Float32Array(total);
     for (let i = 0; i < total; i++)
       s.neverDefected[i] = new Set(neighborCache[i]);
     s.tick = 0;
-    s.history = { cc:[], dd:[], cd:[], dc:[], payoff:[] };
+    s.history = { cc:[], dd:[], cd:[], dc:[], payoff:[], gini:[] };
     s.tickEl.textContent = 0;
     
     renderSim(s);
@@ -421,6 +445,7 @@ function buildDOM() {
         <div class="sc-metrics">
           <div class="sc-tick" id="tick-${def.key}">0 <span>ticks</span></div>
           <div class="sc-payoff-val" id="payoff-${def.key}">0.00 <span>avg payoff</span></div>
+          <div class="sc-gini-val" id="gini-${def.key}">0.000 <span>Gini index</span></div>
         </div>
         <div class="freq-bars">
           ${['cc','dd','cd','dc'].map(k => `
@@ -447,6 +472,7 @@ function buildDOM() {
     s.lineChartCanvas = document.getElementById(`chart-line-${def.key}`);
     s.tickEl          = document.getElementById(`tick-${def.key}`);
     s.payoffEl        = document.getElementById(`payoff-${def.key}`);
+    s.giniEl          = document.getElementById(`gini-${def.key}`);
     s.imgData         = s.canvas.getContext("2d").createImageData(N, N);
     s.pixels          = s.imgData.data;
 
@@ -608,18 +634,21 @@ function updateFreq(s) {
 
 function pushHistory(s) {
   const {cc,dd,cd,dc,total}=countStates(s);
-  const avgP = calcAveragePayoff(s);
+  const { avgPayoff, gini } = calcMetrics(s);
 
-  s.payoffEl.innerHTML = `${avgP.toFixed(2)} <span>avg payoff</span>`;
+  s.payoffEl.innerHTML = `${avgPayoff.toFixed(2)} <span>avg payoff</span>`;
+  s.giniEl.innerHTML = `${gini.toFixed(3)} <span>Gini index</span>`;
 
   s.history.cc.push(cc/total); s.history.dd.push(dd/total);
   s.history.cd.push(cd/total); s.history.dc.push(dc/total);
-  s.history.payoff.push(avgP);
+  s.history.payoff.push(avgPayoff);
+  s.history.gini.push(gini);
 
   if(s.history.payoff.length > 300){
     s.history.cc.shift(); s.history.dd.shift();
     s.history.cd.shift(); s.history.dc.shift();
     s.history.payoff.shift();
+    s.history.gini.shift();
   }
 }
 
@@ -716,7 +745,7 @@ function drawBarChart(s) {
   cx.stroke();
 }
 
-// 2. Average Payoff Time Series
+// 2. Dual-Axis Line Chart (Payoff 0–10 on Left, Gini 0–1 on Right)
 function drawLineChart(s) {
   const c = s.lineChartCanvas;
   if (!c) return;
@@ -732,44 +761,63 @@ function drawLineChart(s) {
   cx.fillStyle = "#0f0f18";
   cx.fillRect(0, 0, W, H);
 
-  const PAD = { top: 25, right: 12, bottom: 25, left: 35 };
+  const PAD = { top: 25, right: 36, bottom: 25, left: 32 };
   const pw = W - PAD.left - PAD.right;
   const ph = H - PAD.top  - PAD.bottom;
 
-  const data = s.history.payoff;
-  if (!data || data.length === 0) return;
+  const payoffData = s.history.payoff;
+  const giniData   = s.history.gini;
+  if (!payoffData || payoffData.length === 0) return;
 
-  const defAward = parseFloat(document.getElementById("sl-defect").value);
-  const maxPossible = Math.max(8 * defAward, 8);
-  const maxY = Math.max(maxPossible, ...data);
+  const maxPayoff = 10.0;
+  const maxGini   = 1.0;
 
-  cx.fillStyle = "#8890aa";
+  // Header / Legend
   cx.font = "10px JetBrains Mono, monospace";
   cx.textAlign = "center";
-  cx.fillText("Avg Payoff Over Time", W / 2, 14);
+  cx.fillStyle = "#40c264";
+  cx.fillText("■ Payoff", W / 2 - 32, 14);
+  cx.fillStyle = "#8890aa";
+  cx.fillText("&", W / 2, 14);
+  cx.fillStyle = "#f0b929";
+  cx.fillText("■ Gini", W / 2 + 28, 14);
 
-  cx.font = "9px JetBrains Mono, monospace";
-  cx.textAlign = "right";
+  // Y-Axes Ticks and Gridlines
   const steps = 4;
+  cx.font = "9px JetBrains Mono, monospace";
+
   for (let i = 0; i <= steps; i++) {
-    const val = (maxY * (i / steps)).toFixed(1);
-    const y = PAD.top + ph - (i / steps) * ph;
+    const frac = i / steps;
+    const y = PAD.top + ph - frac * ph;
+
+    // Horizontal Gridline
     cx.strokeStyle = i === 0 ? "#3a3a52" : "#1e1e2e";
     cx.lineWidth = 1;
-    cx.beginPath(); 
-    cx.moveTo(PAD.left, y); 
-    cx.lineTo(PAD.left + pw, y); 
+    cx.beginPath();
+    cx.moveTo(PAD.left, y);
+    cx.lineTo(PAD.left + pw, y);
     cx.stroke();
 
-    cx.fillStyle = "#5a5f7a";
-    cx.fillText(val, PAD.left - 4, y + 3);
+    // Left Y-axis (Payoff: 0 to 10)
+    const pVal = (maxPayoff * frac).toFixed(1);
+    cx.fillStyle = "#40c264";
+    cx.textAlign = "right";
+    cx.fillText(pVal, PAD.left - 4, y + 3);
+
+    // Right Y-axis (Gini: 0.0 to 1.0)
+    const gVal = (maxGini * frac).toFixed(2);
+    cx.fillStyle = "#f0b929";
+    cx.textAlign = "left";
+    cx.fillText(gVal, PAD.left + pw + 4, y + 3);
   }
 
-  if (data.length > 1) {
+  // Draw Payoff Line (Green - Left Y-Axis)
+  if (payoffData.length > 1) {
     cx.beginPath();
-    for (let i = 0; i < data.length; i++) {
-      const x = PAD.left + (i / (data.length - 1)) * pw;
-      const y = PAD.top + ph - (data[i] / maxY) * ph;
+    for (let i = 0; i < payoffData.length; i++) {
+      const x = PAD.left + (i / (payoffData.length - 1)) * pw;
+      const val = Math.min(payoffData[i], maxPayoff);
+      const y = PAD.top + ph - (val / maxPayoff) * ph;
       if (i === 0) cx.moveTo(x, y);
       else cx.lineTo(x, y);
     }
@@ -777,25 +825,52 @@ function drawLineChart(s) {
     cx.lineWidth = 2;
     cx.stroke();
 
+    // Fill under Payoff curve
     const lastX = PAD.left + pw;
     const firstX = PAD.left;
     cx.lineTo(lastX, PAD.top + ph);
     cx.lineTo(firstX, PAD.top + ph);
     cx.closePath();
-    const grad = cx.createLinearGradient(0, PAD.top, 0, PAD.top + ph);
-    grad.addColorStop(0, "rgba(64, 194, 100, 0.25)");
-    grad.addColorStop(1, "rgba(64, 194, 100, 0.0)");
-    cx.fillStyle = grad;
+    const gradP = cx.createLinearGradient(0, PAD.top, 0, PAD.top + ph);
+    gradP.addColorStop(0, "rgba(64, 194, 100, 0.15)");
+    gradP.addColorStop(1, "rgba(64, 194, 100, 0.0)");
+    cx.fillStyle = gradP;
     cx.fill();
 
-    const currentVal = data[data.length - 1];
-    const lastY = PAD.top + ph - (currentVal / maxY) * ph;
+    // Endpoint indicator for Payoff
+    const lastP = Math.min(payoffData[payoffData.length - 1], maxPayoff);
+    const lastPY = PAD.top + ph - (lastP / maxPayoff) * ph;
     cx.fillStyle = "#40c264";
     cx.beginPath();
-    cx.arc(lastX, lastY, 3.5, 0, Math.PI * 2);
+    cx.arc(lastX, lastPY, 3, 0, Math.PI * 2);
     cx.fill();
   }
 
+  // Draw Gini Line (Gold - Right Y-Axis)
+  if (giniData.length > 1) {
+    cx.beginPath();
+    for (let i = 0; i < giniData.length; i++) {
+      const x = PAD.left + (i / (giniData.length - 1)) * pw;
+      const val = Math.min(giniData[i], maxGini);
+      const y = PAD.top + ph - (val / maxGini) * ph;
+      if (i === 0) cx.moveTo(x, y);
+      else cx.lineTo(x, y);
+    }
+    cx.strokeStyle = "#f0b929";
+    cx.lineWidth = 2;
+    cx.stroke();
+
+    // Endpoint indicator for Gini
+    const lastX = PAD.left + pw;
+    const lastG = Math.min(giniData[giniData.length - 1], maxGini);
+    const lastGY = PAD.top + ph - (lastG / maxGini) * ph;
+    cx.fillStyle = "#f0b929";
+    cx.beginPath();
+    cx.arc(lastX, lastGY, 3, 0, Math.PI * 2);
+    cx.fill();
+  }
+
+  // Bottom Axis Line
   cx.strokeStyle = "#3a3a52"; 
   cx.lineWidth = 1;
   cx.beginPath();
