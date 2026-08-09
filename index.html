@@ -160,6 +160,11 @@ header .sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono
     <span class="gval" id="v-defect">1.50</span>
   </div>
   <div class="gctrl">
+    <label>Random noise</label>
+    <input type="range" id="sl-noise" min="0" max="25" step="0.5" value="0"/>
+    <span class="gval" id="v-noise">0.0%</span>
+  </div>
+  <div class="gctrl">
     <label>Speed</label>
     <input type="range" id="sl-speed" min="1" max="20" value="8"/>
     <span class="gval" id="v-speed">8</span>
@@ -192,7 +197,7 @@ const SCENARIO_DEFS = [
   {
     key: 'tft',
     num: 'Scenario 2',
-    title: 'Tit-for-Tat',
+    title: 'Unforgiveness',
     desc: '<strong>Cooperate with a neighbor unless that neighbor has ever defected — even once.</strong> Each patch maintains a permanent blacklist: the first time neighbor <em>j</em> defects, it is added to the blacklist and the patch defects against <em>j</em> for all future rounds. There is no forgiveness. Because the rule checks <em>all 8</em> neighbors simultaneously, a patch surrounded by even one prior defector will itself defect, potentially cascading through the grid. In practice the population quickly partitions into permanent cooperator islands (where no neighbor has ever defected) surrounded by permanent defection zones.',
   },
   {
@@ -230,10 +235,10 @@ const sims = {};   // keyed by scenario key
 function makeSim(key) {
   return {
     key,
-    cooperate:    new Uint8Array(0),
-    oldCoop:      new Uint8Array(0),
-    score:        new Float32Array(0),
-    prevCoop:     new Uint8Array(0),
+    cooperate:     new Uint8Array(0),
+    oldCoop:       new Uint8Array(0),
+    score:         new Float32Array(0),
+    prevCoop:      new Uint8Array(0),
     neverDefected: [],
     tick: 0,
     history: { cc:[], dd:[], cd:[], dc:[] },
@@ -290,9 +295,7 @@ function setupAll() {
 
 // ── CANVAS SIZING ─────────────────────────────────────────────────────────────
 function canvasSize() {
-  // aim for something that looks big but leaves room for info panel
   const vw = window.innerWidth;
-  // info panel ~340px, padding ~36px, border 1px
   const available = Math.min(vw - 380, 600);
   return Math.max(200, available);
 }
@@ -367,6 +370,8 @@ function buildDOM() {
 // ── TICK LOGIC ────────────────────────────────────────────────────────────────
 function tickSim(s) {
   const total = N * N;
+  const noiseProb = parseFloat(document.getElementById("sl-noise").value) / 100;
+
   switch (s.key) {
     case 'base': {
       const defAward = parseFloat(document.getElementById("sl-defect").value);
@@ -381,24 +386,54 @@ function tickSim(s) {
         for (const j of neighborCache[i]) {
           if (s.score[j] > bScore) { bScore = s.score[j]; bCoop = s.cooperate[j]; }
         }
-        s.oldCoop[i] = s.cooperate[i]; newC[i] = bCoop;
+        s.oldCoop[i] = s.cooperate[i]; 
+        let choice = bCoop;
+        if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        newC[i] = choice;
       }
       s.cooperate = newC;
       break;
     }
-    case 'cooperate-all':
-      for (let i = 0; i < total; i++) { s.oldCoop[i] = s.cooperate[i]; s.cooperate[i] = 1; }
+    case 'cooperate-all': {
+      const newC = new Uint8Array(total);
+      for (let i = 0; i < total; i++) { 
+        s.oldCoop[i] = s.cooperate[i]; 
+        let choice = 1;
+        if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        newC[i] = choice; 
+      }
+      s.cooperate = newC;
       break;
-    case 'defect-all':
-      for (let i = 0; i < total; i++) { s.oldCoop[i] = s.cooperate[i]; s.cooperate[i] = 0; }
+    }
+    case 'defect-all': {
+      const newC = new Uint8Array(total);
+      for (let i = 0; i < total; i++) { 
+        s.oldCoop[i] = s.cooperate[i]; 
+        let choice = 0;
+        if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        newC[i] = choice; 
+      }
+      s.cooperate = newC;
       break;
+    }
     case 'tft': {
       const newC = new Uint8Array(total);
       for (let i = 0; i < total; i++) {
         for (const j of neighborCache[i]) if (!s.cooperate[j]) s.neverDefected[i].delete(j);
         let allClean = true;
         for (const j of neighborCache[i]) if (!s.neverDefected[i].has(j)) { allClean = false; break; }
-        s.oldCoop[i] = s.cooperate[i]; newC[i] = allClean ? 1 : 0;
+        s.oldCoop[i] = s.cooperate[i]; 
+        let choice = allClean ? 1 : 0;
+        if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        newC[i] = choice;
       }
       s.cooperate = newC;
       break;
@@ -409,7 +444,12 @@ function tickSim(s) {
       for (let i = 0; i < total; i++) {
         const nb = neighborCache[i];
         let coops = 0; for (const j of nb) coops += s.prevCoop[j];
-        s.oldCoop[i] = s.cooperate[i]; newC[i] = coops > nb.length / 2 ? 1 : 0;
+        s.oldCoop[i] = s.cooperate[i]; 
+        let choice = coops > nb.length / 2 ? 1 : 0;
+        if (noiseProb > 0 && Math.random() < noiseProb) {
+          choice = Math.random() < 0.5 ? 1 : 0;
+        }
+        newC[i] = choice;
       }
       s.prevCoop = snap; s.cooperate = newC;
       break;
@@ -592,6 +632,9 @@ document.getElementById("sl-init").addEventListener("input",e=>{
 document.getElementById("sl-defect").addEventListener("input",e=>{
   document.getElementById("v-defect").textContent=parseFloat(e.target.value).toFixed(2);
 });
+document.getElementById("sl-noise").addEventListener("input",e=>{
+  document.getElementById("v-noise").textContent=parseFloat(e.target.value).toFixed(1)+"%";
+});
 document.getElementById("sl-speed").addEventListener("input",e=>{
   document.getElementById("v-speed").textContent=e.target.value;
 });
@@ -613,7 +656,6 @@ window.addEventListener("resize",()=>{ resizeAllCanvases(); });
 // ── INIT ──────────────────────────────────────────────────────────────────────
 buildDOM();
 resizeAllCanvases();
-// defer setup until after first paint so clientWidth is resolved
 requestAnimationFrame(() => { setupAll(); });
 </script>
 </body>
